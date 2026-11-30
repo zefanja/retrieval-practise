@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dreiecksfläche Sequenzen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom: calm, legible from the back row, nothing but the figure
+   IDEA a projected exercise-book page: one triangle, one red line, one question
+   PICTURE the triangle itself, large, same strokes and colours on every slide (Setup principle)
+   COLOUR white ground, ink black for g, signal red for the line under test, pale yellow triangle like the textbook
+   TYPE Atkinson Hyperlegible throughout
+   LAYOUT tag, prompt, figure filling the rest, answer line; phone: same stack, smaller */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--ink2:#555;--mute:#8a8a8a;--red:#d62828;--fill:#fff3c4;--yes:#1b7a3a;--no:#d62828;--pa:#f6c58a;--pb:#9fd0ef;--bar:#f4f4f2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+#deck{position:absolute;inset:0 0 56px 0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:14px max(3vw,16px) 10px;gap:6px}
+.tag{font-size:14px;color:var(--mute);min-height:20px}
+.prompt{margin:0;font-size:clamp(20px,2.8vw,38px);line-height:1.15;font-weight:700;text-wrap:balance}
+.stage{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:0}
+.stage>svg.fig{width:100%;height:100%;max-height:100%;max-width:1100px;display:block}
+.ans{min-height:clamp(34px,4.5vw,60px);font-size:clamp(20px,2.8vw,38px);font-weight:700;text-align:center}
+.yes{color:var(--yes)}.no{color:var(--no)}
+.frag{opacity:0;transition:opacity .35s}
+.frag.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.frag{transition:none}#deck{scroll-behavior:auto}}
+/* svg */
+.tri{fill:var(--fill);stroke:var(--ink2);stroke-width:3;stroke-linejoin:round}
+.tri0{fill:none;stroke:var(--ink2);stroke-width:3;stroke-linejoin:round}
+.g{stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+.red{stroke:var(--red);stroke-width:5;stroke-linecap:round}
+.ra{fill:none;stroke:var(--red);stroke-width:3}
+.rad{fill:var(--red)}
+.lab{font:700 30px "Atkinson Hyperlegible",sans-serif;font-style:italic;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:6px}
+.gl{fill:var(--ink)}.hl{fill:var(--red)}.sl{fill:var(--ink2);font-style:normal;font-size:26px}
+.pa{fill:var(--pa)}.pb{fill:var(--pb)}
+.ghost{opacity:.75;stroke:var(--ink2);stroke-width:2;stroke-dasharray:6 5}
+.rect{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:10 7}
+/* panels */
+.panels{display:grid;gap:12px;width:100%;height:100%;align-items:center}
+.panels.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panels.five{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.panel{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;height:100%;justify-content:center}
+.panel svg{width:100%;flex:1 1 0;min-height:0;max-height:100%}
+.panel .num{font-size:15px;font-weight:700;color:var(--ink2)}
+.pans{font-size:clamp(18px,2.4vw,32px);font-weight:700}
+.stage:has(.fact){flex-direction:column;gap:10px}
+.fact{margin:0;font-size:clamp(20px,2.6vw,36px);text-align:center;line-height:1.3}
+.big{font-size:clamp(44px,8vw,110px)}
+.eq{display:inline-flex;align-items:center;gap:.3em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.9em;line-height:1.15}
+.frac>span:first-child{border-bottom:.06em solid currentColor;padding:0 .15em}
+/* section + cover */
+.sectslide .stage{cursor:pointer}
+.sect,.cover{max-width:900px;text-align:left;width:100%}
+.sect h1,.cover h1{font-size:clamp(34px,5vw,64px);line-height:1.05;letter-spacing:-.02em;margin:0 0 .3em;text-wrap:balance}
+.sect h1{border-left:12px solid var(--red);padding-left:.4em}
+.sect p,.cover>p{font-size:clamp(18px,2vw,26px);color:var(--ink2);margin:0}
+.keys{list-style:none;padding:0;margin:1.5em 0 0;display:grid;gap:8px;font-size:18px}
+kbd{display:inline-block;min-width:2em;text-align:center;border:1px solid #bbb;border-bottom-width:3px;border-radius:6px;padding:1px 7px;font:inherit;background:#fafafa}
+/* bar */
+#bar{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 max(2vw,10px);background:var(--bar);border-top:1px solid #e3e3e0}
+#bar button{height:44px;min-width:44px;padding:0 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+#bar button:hover{background:#f0f0ee}
+#bar button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#bar button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#count{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+#notes{position:absolute;left:max(3vw,16px);right:max(3vw,16px);bottom:66px;background:#1d1d1d;color:#fff;border-radius:10px;padding:14px 18px;font-size:17px;line-height:1.45;display:none;max-height:40%;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+body.shownotes #notes{display:block}
+#notes:empty{display:none}
+@media(max-width:600px){
+ .panels.five{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .panels.three{gap:4px}
+ .lab{font-size:34px}
+ #bar button{padding:0 10px}
+ .hidesm{display:none}
+}
+</style>
+</head>
+<body>
+<main id="deck">
+<section class="slide sectslide" data-label="">
+<div class="tag"></div><h2 class="prompt"></h2><div class="stage"><div class="cover"><h1>Flächeninhalt eines Dreiecks</h1>
+<p>Instruktions-, Testing- und Expansionssequenzen</p>
+<ul class="keys"><li><kbd>→</kbd> oder <kbd>Leertaste</kbd> aufdecken, dann weiter</li><li><kbd>←</kbd> zurück</li>
+<li><kbd>N</kbd> Lehrernotizen</li><li><kbd>R</kbd> Folie zurücksetzen</li><li><kbd>F</kbd> Vollbild</li></ul></div></div><div class="ans"></div>
+<template class="nt">Jede Folie deckt zuerst ihre Lösung auf, der nächste Druck geht zur nächsten Folie. Ecken der Dreiecke sind absichtlich nicht beschriftet: A bleibt für den Flächeninhalt reserviert.</template></section>
+<section class="slide sectslide" data-label="">
+<div class="tag"></div><h2 class="prompt"></h2><div class="stage"><div class="sect"><h1>Höhe zur Grundseite <i>g</i> erkennen</h1><p>Atom 2a · Instruktion → Testing → Expansion</p></div></div><div class="ans"></div>
+<template class="nt">Plutonium-Atom. I do in Stille, nur benennen. Erst nach P3/N3 zwei Sätze Erklärung.</template></section>
+<section class="slide " data-label="Atom 2a · I do · N1">
+<div class="tag">Atom 2a · I do · N1</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 520.0,330.0 230.0,70.0"/><line class="red" x1="230.0" y1="70.0" x2="305.0" y2="330.0"/><line class="g" x1="90.0" y1="330.0" x2="520.0" y2="330.0"/><text class="lab gl" x="305.0" y="360.0">g</text></svg></div><div class="ans frag" data-step="99">Das ist keine Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">„Das ist keine Höhe zur Grundseite g.“ Die rote Strecke geht zur Mitte von g, steht aber nicht senkrecht.</template></section>
+<section class="slide " data-label="Atom 2a · I do · P1">
+<div class="tag">Atom 2a · I do · P1</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 520.0,330.0 230.0,70.0"/><line class="red" x1="230.0" y1="70.0" x2="230.0" y2="330.0"/><path class="ra" d="M254.0,330.0 A24,24 0 0 0 230.0,306.0"/><circle class="rad" cx="237.6" cy="322.4" r="3.6"/><line class="g" x1="90.0" y1="330.0" x2="520.0" y2="330.0"/><text class="lab gl" x="305.0" y="360.0">g</text></svg></div><div class="ans frag" data-step="99">Das ist die Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">Minimale Änderung zu N1: gleiche Ecke, jetzt senkrecht. „Das ist die Höhe zur Grundseite g.“</template></section>
+<section class="slide " data-label="Atom 2a · I do · P2">
+<div class="tag">Atom 2a · I do · P2</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="330.0,40.0 540.0,250.0 170.0,360.0"/><line class="red" x1="170.0" y1="360.0" x2="410.0" y2="120.0"/><path class="ra" d="M427.0,137.0 A24,24 0 0 1 393.0,137.0"/><circle class="rad" cx="410.0" cy="130.8" r="3.6"/><line class="g" x1="330.0" y1="40.0" x2="540.0" y2="250.0"/><text class="lab gl" x="456.2" y="123.8">g</text></svg></div><div class="ans frag" data-step="99">Das ist die Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">Maximal anders: gedrehtes Dreieck, die Höhe liegt schräg im Bild. Gleicher Satz.</template></section>
+<section class="slide " data-label="Atom 2a · I do · P3">
+<div class="tag">Atom 2a · I do · P3</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="140.0,60.0 140.0,340.0 520.0,260.0"/><line class="red" x1="520.0" y1="260.0" x2="140.0" y2="260.0"/><path class="ra" d="M140.0,236.0 A24,24 0 0 1 164.0,260.0"/><circle class="rad" cx="147.6" cy="252.4" r="3.6"/><line class="g" x1="140.0" y1="60.0" x2="140.0" y2="340.0"/><text class="lab gl" x="110.0" y="200.0">g</text></svg></div><div class="ans frag" data-step="99">Das ist die Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">Grundseite senkrecht, Höhe waagerecht. Gleicher Satz.</template></section>
+<section class="slide " data-label="Atom 2a · I do · N2">
+<div class="tag">Atom 2a · I do · N2</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="140.0,60.0 140.0,340.0 520.0,260.0"/><line class="red" x1="330.0" y1="300.0" x2="140.0" y2="300.0"/><path class="ra" d="M140.0,276.0 A24,24 0 0 1 164.0,300.0"/><circle class="rad" cx="147.6" cy="292.4" r="3.6"/><line class="g" x1="140.0" y1="60.0" x2="140.0" y2="340.0"/><text class="lab gl" x="110.0" y="200.0">g</text></svg></div><div class="ans frag" data-step="99">Das ist keine Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">Wie P3. Senkrecht auf g, startet aber nicht an der Ecke gegenüber von g.</template></section>
+<section class="slide " data-label="Atom 2a · I do · N3">
+<div class="tag">Atom 2a · I do · N3</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="140.0,60.0 140.0,340.0 520.0,260.0"/><line class="red" x1="140.0" y1="340.0" x2="255.4" y2="120.7"/><path class="ra" d="M276.6,131.9 A24,24 0 0 1 244.2,142.0"/><circle class="rad" cx="258.6" cy="131.1" r="3.6"/><line class="g" x1="140.0" y1="60.0" x2="140.0" y2="340.0"/><text class="lab gl" x="110.0" y="200.0">g</text></svg></div><div class="ans frag" data-step="99">Das ist keine Höhe zur Grundseite <i>g</i>.</div>
+<template class="nt">Wie P3. Startet an einer Ecke, steht aber senkrecht auf einer anderen Seite. Danach die zwei Sätze: „Die Höhe zur Grundseite g geht von der Ecke gegenüber von g los und steht senkrecht auf g. Wie das Dreieck auf dem Blatt liegt, ist egal.“</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T1">
+<div class="tag">Atom 2a · Testing · T1</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="80.0,180.0 300.0,360.0 440.0,40.0"/><line class="red" x1="440.0" y1="40.0" x2="227.0" y2="300.3"/><path class="ra" d="M208.5,285.1 A24,24 0 0 1 242.2,281.7"/><circle class="rad" cx="226.0" cy="289.6" r="3.6"/><line class="g" x1="80.0" y1="180.0" x2="300.0" y2="360.0"/><text class="lab gl" x="171.0" y="293.2">g</text></svg></div><div class="ans frag" data-step="99"><span class="yes">Ja.</span></div>
+<template class="nt">Ja/Nein-Karten. Reihenfolge Ja-Nein-Nein-Ja-Ja-Nein.</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T2">
+<div class="tag">Atom 2a · Testing · T2</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="70.0,330.0 530.0,330.0 380.0,80.0"/><line class="red" x1="225.0" y1="205.0" x2="225.0" y2="330.0"/><path class="ra" d="M249.0,330.0 A24,24 0 0 0 225.0,306.0"/><circle class="rad" cx="232.6" cy="322.4" r="3.6"/><line class="g" x1="70.0" y1="330.0" x2="530.0" y2="330.0"/><text class="lab gl" x="300.0" y="360.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="no">Nein.</span></div>
+<template class="nt">Senkrecht auf g, aber nicht von der Ecke gegenüber. Bei Fehlern: N2 noch einmal zeigen.</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T3">
+<div class="tag">Atom 2a · Testing · T3</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="60.0,250.0 420.0,370.0 330.0,50.0"/><line class="red" x1="330.0" y1="50.0" x2="330.0" y2="340.0"/><line class="g" x1="60.0" y1="250.0" x2="420.0" y2="370.0"/><text class="lab gl" x="230.5" y="338.5">g</text></svg></div><div class="ans frag" data-step="99"><span class="no">Nein.</span></div>
+<template class="nt">Wichtigster Testfall: von der Ecke aus, aber senkrecht auf dem Blatt statt auf g. Fehler hier = Alltagsbedeutung „Höhe = senkrecht nach oben“. Weitere Beispiele wie P2 zeigen.</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T4">
+<div class="tag">Atom 2a · Testing · T4</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,70.0 510.0,70.0 260.0,340.0"/><line class="red" x1="260.0" y1="340.0" x2="260.0" y2="70.0"/><path class="ra" d="M284.0,70.0 A24,24 0 0 1 260.0,94.0"/><circle class="rad" cx="267.6" cy="77.6" r="3.6"/><line class="g" x1="90.0" y1="70.0" x2="510.0" y2="70.0"/><text class="lab gl" x="300.0" y="40.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="yes">Ja.</span></div>
+<template class="nt">Dreieck auf dem Kopf, die Höhe zeigt nach oben.</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T5">
+<div class="tag">Atom 2a · Testing · T5</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="500.0,50.0 500.0,350.0 80.0,260.0"/><line class="red" x1="80.0" y1="260.0" x2="500.0" y2="260.0"/><path class="ra" d="M500.0,236.0 A24,24 0 0 0 476.0,260.0"/><circle class="rad" cx="492.4" cy="252.4" r="3.6"/><line class="g" x1="500.0" y1="50.0" x2="500.0" y2="350.0"/><text class="lab gl" x="530.0" y="200.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="yes">Ja.</span></div>
+<template class="nt">Grundseite senkrecht rechts.</template></section>
+<section class="slide " data-label="Atom 2a · Testing · T6">
+<div class="tag">Atom 2a · Testing · T6</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="500.0,50.0 500.0,350.0 80.0,260.0"/><line class="red" x1="80.0" y1="260.0" x2="500.0" y2="50.0"/><line class="g" x1="500.0" y1="50.0" x2="500.0" y2="350.0"/><text class="lab gl" x="530.0" y="200.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="no">Nein.</span></div>
+<template class="nt">Die rote Strecke ist eine Seite, sie steht nicht senkrecht auf g.</template></section>
+<section class="slide " data-label="Atom 2a · Expansion · E1">
+<div class="tag">Atom 2a · Expansion · E1</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="120.0,330.0 500.0,330.0 120.0,80.0"/><line class="red" x1="120.0" y1="80.0" x2="120.0" y2="330.0"/><path class="ra" d="M144.0,330.0 A24,24 0 0 0 120.0,306.0"/><circle class="rad" cx="127.6" cy="322.4" r="3.6"/><line class="g" x1="120.0" y1="330.0" x2="500.0" y2="330.0"/><text class="lab gl" x="310.0" y="360.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="yes">Ja.</span> Die Höhe kann eine Seite sein.</div>
+<template class="nt">Neu: rechtwinkliges Dreieck, g ist eine Kathete.</template></section>
+<section class="slide " data-label="Atom 2a · Expansion · E2">
+<div class="tag">Atom 2a · Expansion · E2</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="50.0,300.0 550.0,300.0 470.0,205.0"/><line class="red" x1="470.0" y1="205.0" x2="470.0" y2="300.0"/><path class="ra" d="M446.0,300.0 A24,24 0 0 1 470.0,276.0"/><circle class="rad" cx="462.4" cy="292.4" r="3.6"/><line class="g" x1="50.0" y1="300.0" x2="550.0" y2="300.0"/><text class="lab gl" x="300.0" y="330.0">g</text></svg></div><div class="ans frag" data-step="99"><span class="yes">Ja.</span></div>
+<template class="nt">Neu: sehr flaches Dreieck, der Fußpunkt liegt nahe am Ende von g.</template></section>
+<section class="slide " data-label="Atom 2a · Expansion · E3">
+<div class="tag">Atom 2a · Expansion · E3</div><h2 class="prompt">Ist die rote Strecke die Höhe zur Grundseite <i>g</i>?</h2><div class="stage"><div class="panels three"><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 520.0,330.0 230.0,70.0"/><line class="red" x1="230.0" y1="70.0" x2="230.0" y2="330.0"/><path class="ra" d="M254.0,330.0 A24,24 0 0 0 230.0,306.0"/><circle class="rad" cx="237.6" cy="322.4" r="3.6"/><line class="g" x1="90.0" y1="330.0" x2="520.0" y2="330.0"/><text class="lab gl" x="305.0" y="360.0">g</text></svg><div class="pans frag" data-step="1"><span class="yes">Ja.</span></div></div><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 520.0,330.0 230.0,70.0"/><line class="red" x1="230.0" y1="70.0" x2="230.0" y2="330.0"/><path class="ra" d="M254.0,330.0 A24,24 0 0 0 230.0,306.0"/><circle class="rad" cx="237.6" cy="322.4" r="3.6"/><line class="g" x1="520.0" y1="330.0" x2="230.0" y2="70.0"/><text class="lab gl" x="395.0" y="177.7">g</text></svg><div class="pans frag" data-step="2"><span class="no">Nein.</span></div></div><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 520.0,330.0 230.0,70.0"/><line class="red" x1="230.0" y1="70.0" x2="230.0" y2="330.0"/><path class="ra" d="M254.0,330.0 A24,24 0 0 0 230.0,306.0"/><circle class="rad" cx="237.6" cy="322.4" r="3.6"/><line class="g" x1="90.0" y1="330.0" x2="230.0" y2="70.0"/><text class="lab gl" x="133.6" y="185.8">g</text></svg><div class="pans frag" data-step="3"><span class="no">Nein.</span></div></div></div></div><div class="ans"></div>
+<template class="nt">Neu: dieselbe rote Strecke, aber g liegt jedes Mal woanders. Jedes Feld einzeln aufdecken. Bereitet Atom 1 vor.</template></section>
+<section class="slide sectslide" data-label="">
+<div class="tag"></div><h2 class="prompt"></h2><div class="stage"><div class="sect"><h1>Höhe zur Grundseite <i>g</i> einzeichnen</h1><p>Atom 2 · I do → Testing → Expansion</p></div></div><div class="ans"></div>
+<template class="nt">I do an der Dokumentenkamera mit Geodreieck, in Stille, unter 60 Sekunden. Die Folien zeigen das Ergebnis zum Vergleich.</template></section>
+<section class="slide " data-label="Atom 2 · I do · Beispiel 1">
+<div class="tag">Atom 2 · I do · Beispiel 1</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="80.0,320.0 520.0,290.0 260.0,70.0"/><g class="frag" data-step="1"><line class="red" x1="260.0" y1="70.0" x2="276.1" y2="306.6"/><path class="ra" d="M300.1,305.0 A24,24 0 0 0 274.5,282.7"/><circle class="rad" cx="283.2" cy="298.5" r="3.6"/><text class="lab hl" x="294.0" y="186.5">h</text></g><line class="g" x1="80.0" y1="320.0" x2="520.0" y2="290.0"/><text class="lab gl" x="302.0" y="334.9">g</text></svg></div><div class="ans"></div>
+<template class="nt">Mittellinie des Geodreiecks auf g, verschieben bis die Kante die gegenüberliegende Ecke berührt, zeichnen, rechter Winkel, h.</template></section>
+<section class="slide " data-label="Atom 2 · I do · Beispiel 2">
+<div class="tag">Atom 2 · I do · Beispiel 2</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="206.4,28.4 229.8,371.6 401.4,168.8"/><g class="frag" data-step="1"><line class="red" x1="401.4" y1="168.8" x2="216.8" y2="181.4"/><path class="ra" d="M218.5,205.3 A24,24 0 0 0 240.8,179.8"/><circle class="rad" cx="225.0" cy="188.5" r="3.6"/><text class="lab hl" x="310.9" y="201.0">h</text></g><line class="g" x1="206.4" y1="28.4" x2="229.8" y2="371.6"/><text class="lab gl" x="188.2" y="202.0">g</text></svg></div><div class="ans"></div>
+<template class="nt">Dasselbe Dreieck, um 90° gedreht. Nur die Lage ändert sich.</template></section>
+<section class="slide " data-label="Atom 2 · I do · Beispiel 3">
+<div class="tag">Atom 2 · I do · Beispiel 3</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="150.0,80.0 450.0,60.0 330.0,350.0"/><g class="frag" data-step="1"><line class="red" x1="330.0" y1="350.0" x2="311.3" y2="69.2"/><path class="ra" d="M287.3,70.8 A24,24 0 0 0 312.9,93.2"/><circle class="rad" cx="304.2" cy="77.4" r="3.6"/><text class="lab hl" x="294.7" y="211.4">h</text></g><line class="g" x1="150.0" y1="80.0" x2="450.0" y2="60.0"/><text class="lab gl" x="298.0" y="40.1">g</text></svg></div><div class="ans"></div>
+<template class="nt">Anderes Dreieck, g liegt oben. Gleicher Ablauf.</template></section>
+<section class="slide " data-label="Atom 2 · Testing · 1–5">
+<div class="tag">Atom 2 · Testing · 1–5</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><div class="panels five"><div class="panel"><span class="num">1</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="60.0,250.0 400.0,345.0 332.7,87.4"/><g class="frag" data-step="1"><line class="red" x1="332.7" y1="87.4" x2="270.8" y2="308.9"/><path class="ra" d="M247.7,302.4 A24,24 0 0 1 277.3,285.8"/><circle class="rad" cx="265.5" cy="299.5" r="3.6"/><text class="lab hl" x="276.7" y="191.1">h</text></g><line class="g" x1="60.0" y1="250.0" x2="400.0" y2="345.0"/><text class="lab gl" x="221.9" y="326.4">g</text></svg></div><div class="panel"><span class="num">2</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="130.0,60.0 470.0,150.0 205.5,297.2"/><g class="frag" data-step="1"><line class="red" x1="205.5" y1="297.2" x2="259.2" y2="94.2"/><path class="ra" d="M282.4,100.3 A24,24 0 0 1 253.1,117.4"/><circle class="rad" cx="264.6" cy="103.5" r="3.6"/><text class="lab hl" x="257.5" y="202.4">h</text></g><line class="g" x1="130.0" y1="60.0" x2="470.0" y2="150.0"/><text class="lab gl" x="307.7" y="76.0">g</text></svg></div><div class="panel"><span class="num">3</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="520.0,70.0 460.0,350.0 135.0,148.6"/><g class="frag" data-step="1"><line class="red" x1="135.0" y1="148.6" x2="487.0" y2="224.0"/><path class="ra" d="M492.0,200.5 A24,24 0 0 0 463.5,219.0"/><circle class="rad" cx="481.1" cy="214.9" r="3.6"/><text class="lab hl" x="316.4" y="160.9">h</text></g><line class="g" x1="520.0" y1="70.0" x2="460.0" y2="350.0"/><text class="lab gl" x="519.3" y="216.3">g</text></svg></div><div class="panel"><span class="num">4</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,330.0 250.0,60.0 420.1,361.4"/><g class="frag" data-step="1"><line class="red" x1="420.1" y1="361.4" x2="162.0" y2="208.5"/><path class="ra" d="M174.2,187.9 A24,24 0 0 1 182.6,220.7"/><circle class="rad" cx="172.5" cy="205.8" r="3.6"/><text class="lab hl" x="304.3" y="262.6">h</text></g><line class="g" x1="90.0" y1="330.0" x2="250.0" y2="60.0"/><text class="lab gl" x="144.2" y="179.7">g</text></svg></div><div class="panel"><span class="num">5</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="500.0,345.0 100.0,300.0 367.9,78.6"/><g class="frag" data-step="1"><line class="red" x1="367.9" y1="78.6" x2="340.0" y2="327.0"/><path class="ra" d="M316.2,324.3 A24,24 0 0 1 342.7,303.2"/><circle class="rad" cx="333.3" cy="318.6" r="3.6"/><text class="lab hl" x="328.1" y="199.9">h</text></g><line class="g" x1="500.0" y1="345.0" x2="100.0" y2="300.0"/><text class="lab gl" x="296.6" y="352.3">g</text></svg></div></div></div><div class="ans"></div>
+<template class="nt">Gleiche Dreiecke auf dem Arbeitsblatt. Herumgehen: Startet die Höhe an der Ecke? Steht das rechte-Winkel-Zeichen? Dann gemeinsam aufdecken.</template></section>
+<section class="slide " data-label="Atom 2 · Expansion · E1">
+<div class="tag">Atom 2 · Expansion · E1</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="480.0,50.0 480.0,350.0 90.0,140.0"/><g class="frag" data-step="1"><line class="red" x1="90.0" y1="140.0" x2="480.0" y2="140.0"/><path class="ra" d="M480.0,164.0 A24,24 0 0 1 456.0,140.0"/><circle class="rad" cx="472.4" cy="147.6" r="3.6"/><text class="lab hl" x="285.0" y="166.0">h</text></g><line class="g" x1="480.0" y1="50.0" x2="480.0" y2="350.0"/><text class="lab gl" x="510.0" y="200.0">g</text></svg></div><div class="ans"></div>
+<template class="nt">Neu: g steht senkrecht, die Höhe wird waagerecht gezeichnet.</template></section>
+<section class="slide " data-label="Atom 2 · Expansion · E2">
+<div class="tag">Atom 2 · Expansion · E2</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="70.0,90.0 520.0,60.0 290.0,350.0"/><g class="frag" data-step="1"><line class="red" x1="290.0" y1="350.0" x2="271.8" y2="76.5"/><path class="ra" d="M295.7,75.0 A24,24 0 0 1 273.4,100.5"/><circle class="rad" cx="279.9" cy="83.7" r="3.6"/><text class="lab hl" x="306.8" y="211.5">h</text></g><line class="g" x1="70.0" y1="90.0" x2="520.0" y2="60.0"/><text class="lab gl" x="293.0" y="45.1">g</text></svg></div><div class="ans"></div>
+<template class="nt">Neu: g liegt oben, die Höhe zeigt nach oben.</template></section>
+<section class="slide " data-label="Atom 2 · Expansion · E3">
+<div class="tag">Atom 2 · Expansion · E3</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="150.0,60.0 150.0,340.0 520.0,340.0"/><line class="g" x1="150.0" y1="60.0" x2="150.0" y2="340.0"/><text class="lab gl" x="120.0" y="200.0">g</text><g class="frag" data-step="1"><line class="red" x1="150.0" y1="340.0" x2="520.0" y2="340.0"/><path class="ra" d="M150.0,316.0 A24,24 0 0 1 174.0,340.0"/><circle class="rad" cx="157.6" cy="332.4" r="3.6"/><text class="lab hl" x="335.0" y="372.0">h</text></g></svg></div><div class="ans frag" data-step="99">Die Höhe ist schon da: Sie ist die andere Seite am rechten Winkel.</div>
+<template class="nt">Neu: rechtwinkliges Dreieck, g ist eine Kathete. Nichts zu zeichnen, nur beschriften.</template></section>
+<section class="slide " data-label="Atom 2 · Expansion · E4">
+<div class="tag">Atom 2 · Expansion · E4</div><h2 class="prompt">Zeichne die Höhe zur Grundseite <i>g</i> ein und beschrifte sie mit <i>h</i>.</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="60.0,110.0 540.0,330.0 558.2,112.8"/><g class="frag" data-step="1"><line class="red" x1="558.2" y1="112.8" x2="472.8" y2="299.2"/><path class="ra" d="M451.0,289.2 A24,24 0 0 1 482.8,277.4"/><circle class="rad" cx="469.0" cy="289.1" r="3.6"/><text class="lab hl" x="491.9" y="195.2">h</text></g><line class="g" x1="60.0" y1="110.0" x2="540.0" y2="330.0"/><text class="lab gl" x="287.5" y="247.3">g</text></svg></div><div class="ans"></div>
+<template class="nt">Neu: flaches Dreieck, g ist die längste Seite in ungewöhnlicher Lage, Fußpunkt nahe am Ende. Sieht schwer aus, derselbe Handgriff. Am Ende: „Den Punkt, an dem die Höhe auf g trifft, nennen Mathematiker Fußpunkt.“</template></section>
+<section class="slide sectslide" data-label="">
+<div class="tag"></div><h2 class="prompt"></h2><div class="stage"><div class="sect"><h1>Jede Seite kann Grundseite sein</h1><p>Atom 1 · Fakt → Testing</p></div></div><div class="ans"></div>
+<template class="nt">Just tell them, ein Bild, dann zwei Testaufgaben.</template></section>
+<section class="slide " data-label="Atom 1 · Fakt">
+<div class="tag">Atom 1 · Fakt</div><h2 class="prompt"></h2><div class="stage"><p class="fact">Jede Seite eines Dreiecks kann die Grundseite sein.<br>Zu jeder Grundseite gehört eine eigene Höhe.</p><div class="panels three"><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="110.0,320.0 500.0,300.0 300.0,70.0"/><line class="red" x1="300.0" y1="70.0" x2="312.3" y2="309.6"/><path class="ra" d="M288.3,310.9 A24,24 0 0 1 311.1,285.7"/><circle class="rad" cx="304.3" cy="302.4" r="3.6"/><text class="lab hl" x="280.2" y="191.1">h</text><line class="g" x1="110.0" y1="320.0" x2="500.0" y2="300.0"/><text class="lab gl" x="306.5" y="340.0">g</text></svg></div><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="110.0,320.0 500.0,300.0 300.0,70.0"/><line class="red" x1="110.0" y1="320.0" x2="342.0" y2="118.3"/><path class="ra" d="M357.7,136.4 A24,24 0 0 1 323.9,134.0"/><circle class="rad" cx="341.2" cy="129.1" r="3.6"/><text class="lab hl" x="243.1" y="238.8">h</text><line class="g" x1="500.0" y1="300.0" x2="300.0" y2="70.0"/><text class="lab gl" x="422.6" y="165.3">g</text></svg></div><div class="panel"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="110.0,320.0 500.0,300.0 300.0,70.0"/><line class="red" x1="500.0" y1="300.0" x2="262.4" y2="119.4"/><path class="ra" d="M247.9,138.6 A24,24 0 0 0 281.5,134.0"/><circle class="rad" cx="263.9" cy="130.1" r="3.6"/><text class="lab hl" x="365.5" y="230.4">h</text><line class="g" x1="300.0" y1="70.0" x2="110.0" y2="320.0"/><text class="lab gl" x="181.1" y="176.8">g</text></svg></div></div></div><div class="ans"></div>
+<template class="nt">Vorlesen, auf die drei Bilder zeigen. Keine weitere Erklärung.</template></section>
+<section class="slide " data-label="Atom 1 · Testing · 1">
+<div class="tag">Atom 1 · Testing · 1</div><h2 class="prompt">Wähle eine <b>andere</b> Seite als Grundseite <i>g</i> und zeichne die zugehörige Höhe ein.</h2><div class="stage"><div class="panels three"><div class="panel"><span class="num">gegeben</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,300.0 480.0,330.0 322.9,77.2"/><line class="red" x1="322.9" y1="77.2" x2="304.5" y2="316.5"/><path class="ra" d="M280.6,314.7 A24,24 0 0 1 306.3,292.6"/><circle class="rad" cx="297.5" cy="308.3" r="3.6"/><text class="lab hl" x="287.8" y="194.9">h</text><line class="g" x1="90.0" y1="300.0" x2="480.0" y2="330.0"/><text class="lab gl" x="282.7" y="344.9">g</text></svg></div><div class="panel frag" data-step="1"><span class="num">Möglichkeit 1</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,300.0 480.0,330.0 322.9,77.2"/><line class="red" x1="90.0" y1="300.0" x2="357.9" y2="133.5"/><path class="ra" d="M370.6,153.9 A24,24 0 0 1 337.5,146.2"/><circle class="rad" cx="355.4" cy="144.0" r="3.6"/><text class="lab hl" x="237.7" y="238.8">h</text><line class="g" x1="480.0" y1="330.0" x2="322.9" y2="77.2"/><text class="lab gl" x="426.9" y="187.8">g</text></svg></div><div class="panel frag" data-step="1"><span class="num">Möglichkeit 2</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="90.0,300.0 480.0,330.0 322.9,77.2"/><line class="red" x1="480.0" y1="330.0" x2="278.7" y2="119.5"/><path class="ra" d="M261.3,136.1 A24,24 0 0 0 295.3,136.9"/><circle class="rad" cx="278.4" cy="130.3" r="3.6"/><text class="lab hl" x="360.5" y="242.7">h</text><line class="g" x1="322.9" y1="77.2" x2="90.0" y2="300.0"/><text class="lab gl" x="185.7" y="166.9">g</text></svg></div></div></div><div class="ans"></div>
+<template class="nt">Beide anderen Möglichkeiten sind richtig.</template></section>
+<section class="slide " data-label="Atom 1 · Testing · 2">
+<div class="tag">Atom 1 · Testing · 2</div><h2 class="prompt">Wähle eine <b>andere</b> Seite als Grundseite <i>g</i> und zeichne die zugehörige Höhe ein.</h2><div class="stage"><div class="panels three"><div class="panel"><span class="num">gegeben</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="412.1,37.1 123.0,233.5 420.8,267.6"/><line class="red" x1="420.8" y1="267.6" x2="310.9" y2="105.9"/><path class="ra" d="M291.1,119.3 A24,24 0 0 0 324.4,125.7"/><circle class="rad" cx="308.9" cy="116.5" r="3.6"/><text class="lab hl" x="344.3" y="201.3">h</text><line class="g" x1="412.1" y1="37.1" x2="123.0" y2="233.5"/><text class="lab gl" x="250.7" y="110.5">g</text></svg></div><div class="panel frag" data-step="1"><span class="num">Möglichkeit 1</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="412.1,37.1 123.0,233.5 420.8,267.6"/><line class="red" x1="412.1" y1="37.1" x2="386.1" y2="263.6"/><path class="ra" d="M362.3,260.9 A24,24 0 0 1 388.9,239.8"/><circle class="rad" cx="379.4" cy="255.2" r="3.6"/><text class="lab hl" x="373.3" y="147.4">h</text><line class="g" x1="123.0" y1="233.5" x2="420.8" y2="267.6"/><text class="lab gl" x="268.5" y="280.3">g</text></svg></div><div class="panel frag" data-step="1"><span class="num">Möglichkeit 2</span><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="412.1,37.1 123.0,233.5 420.8,267.6"/><line class="red" x1="123.0" y1="233.5" x2="419.1" y2="222.3"/><path class="ra" d="M418.2,198.3 A24,24 0 0 0 395.1,223.2"/><circle class="rad" cx="411.1" cy="215.0" r="3.6"/><text class="lab hl" x="270.1" y="201.9">h</text><line class="g" x1="420.8" y1="267.6" x2="412.1" y2="37.1"/><text class="lab gl" x="446.4" y="151.2">g</text></svg></div></div></div><div class="ans"></div>
+<template class="nt">Gedrehtes Dreieck. Beide anderen Möglichkeiten sind richtig.</template></section>
+<section class="slide sectslide" data-label="">
+<div class="tag"></div><h2 class="prompt"></h2><div class="stage"><div class="sect"><h1>Die Flächenformel</h1><p>Atom 5 · Begründung → Fakt → Testing</p></div></div><div class="ans"></div>
+<template class="nt">Vorher Pre-Check Halbieren: 48 cm² geteilt durch 2, 36 cm² geteilt durch 2.</template></section>
+<section class="slide " data-label="Atom 5 · Begründung">
+<div class="tag">Atom 5 · Begründung</div><h2 class="prompt"></h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="pa" points="110.0,330.0 240.0,330.0 240.0,90.0"/><polygon class="pb" points="240.0,330.0 490.0,330.0 240.0,90.0"/><polygon class="tri0" points="110.0,330.0 490.0,330.0 240.0,90.0"/><line class="red" x1="240.0" y1="90.0" x2="240.0" y2="330.0"/><path class="ra" d="M264.0,330.0 A24,24 0 0 0 240.0,306.0"/><circle class="rad" cx="247.6" cy="322.4" r="3.6"/><text class="lab hl" x="266.0" y="210.0">h</text><line class="g" x1="110.0" y1="330.0" x2="490.0" y2="330.0"/><text class="lab gl" x="300.0" y="360.0">g</text><g class="frag" data-step="1"><polygon class="rect" points="110.0,330.0 490.0,330.0 490.0,90.0 110.0,90.0"/></g><g class="frag" data-step="2"><polygon class="pa ghost" points="110.0,330.0 110.0,90.0 240.0,90.0"/><polygon class="pb ghost" points="490.0,330.0 490.0,90.0 240.0,90.0"/></g></svg></div><div class="ans frag" data-step="99">Das Rechteck ist doppelt so groß wie das Dreieck.</div>
+<template class="nt">30 Sekunden, nur zeigen: 1. Rechteck mit den Seiten g und h. 2. Die beiden Teile passen noch einmal hinein. 3. Satz vorlesen.</template></section>
+<section class="slide " data-label="Atom 5 · Fakt">
+<div class="tag">Atom 5 · Fakt</div><h2 class="prompt"></h2><div class="stage"><p class="fact">Flächeninhalt des Dreiecks = Grundseite mal Höhe, geteilt durch 2</p><div class="big"><span class="eq"><i>A</i> = <span class="frac"><span><i>g</i> · <i>h</i></span><span>2</span></span></span></div></div><div class="ans"></div>
+<template class="nt">„Flächeninhalt des Dreiecks = Grundseite mal Höhe, geteilt durch 2.“ Formel ins Heft.</template></section>
+<section class="slide " data-label="Atom 5 · Testing · T1">
+<div class="tag">Atom 5 · Testing · T1</div><h2 class="prompt">Schreibe die Formel für den Flächeninhalt eines Dreiecks auf.</h2><div class="stage"><div class="big frag" data-step="1"><span class="eq"><i>A</i> = <span class="frac"><span><i>g</i> · <i>h</i></span><span>2</span></span></span></div></div><div class="ans"></div>
+<template class="nt">Mini-Whiteboards.</template></section>
+<section class="slide " data-label="Atom 5 · Testing · T2">
+<div class="tag">Atom 5 · Testing · T2</div><h2 class="prompt">Welche Werte haben <i>g</i> und <i>h</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="120.0,345.0 480.0,345.0 246.0,105.0"/><line class="red" x1="246.0" y1="105.0" x2="246.0" y2="345.0"/><path class="ra" d="M270.0,345.0 A24,24 0 0 0 246.0,321.0"/><circle class="rad" cx="253.6" cy="337.4" r="3.6"/><text class="lab hl" transform="translate(270.0,225.0) rotate(-90)">h = 6 cm</text><line class="g" x1="120.0" y1="345.0" x2="480.0" y2="345.0"/><text class="lab gl" x="300.0" y="375.0">g = 9 cm</text></svg></div><div class="ans frag" data-step="99"><i>g</i> = 9 cm, <i>h</i> = 6 cm</div>
+<template class="nt">Mini-Whiteboards.</template></section>
+<section class="slide " data-label="Atom 5 · Testing · T3">
+<div class="tag">Atom 5 · Testing · T3</div><h2 class="prompt">Welche Werte haben <i>g</i> und <i>h</i>?</h2><div class="stage"><svg class="fig" viewBox="0 0 600 400" role="img"><polygon class="tri" points="130.0,320.0 450.0,320.0 262.7,120.0"/><line class="red" x1="262.7" y1="120.0" x2="262.7" y2="320.0"/><path class="ra" d="M286.7,320.0 A24,24 0 0 0 262.7,296.0"/><circle class="rad" cx="270.3" cy="312.4" r="3.6"/><text class="lab hl" transform="translate(286.7,220.0) rotate(-90)">h = 5 cm</text><line class="g" x1="130.0" y1="320.0" x2="450.0" y2="320.0"/><text class="lab gl" x="290.0" y="350.0">g = 8 cm</text><text class="lab sl" x="134.3" y="220.0">6 cm</text></svg></div><div class="ans frag" data-step="99"><i>g</i> = 8 cm, <i>h</i> = 5 cm. Die 6 cm gehören nicht in die Formel.</div>
+<template class="nt">Near Miss: die schräge Seite ist beschriftet. Wer 6 cm als h nimmt, hat Höhe und Seite verwechselt. Zurück zu Atom 2a, Testfall T6.</template></section>
+</main>
+<div id="notes" aria-live="polite"></div>
+<nav id="bar">
+<button id="prev" aria-label="Zurück">←</button>
+<button id="next" aria-label="Weiter">→</button>
+<button id="nbtn" aria-pressed="false">Notizen</button>
+<button id="rbtn" class="hidesm">Zurücksetzen</button>
+<button id="fbtn" class="hidesm">Vollbild</button>
+<span id="count"></span>
+</nav>
+<script>
+{
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll('.slide')];
+const count=document.getElementById('count'),notes=document.getElementById('notes'),nbtn=document.getElementById('nbtn');
+const cur=()=>Math.max(0,Math.min(slides.length-1,Math.round(deck.scrollLeft/Math.max(1,deck.clientWidth))));
+let last=-1;
+const update=()=>{const i=cur();if(i===last)return;last=i;count.textContent=(i+1)+' / '+slides.length;const t=slides[i].querySelector('template.nt');notes.innerHTML=t?t.innerHTML:''};
+const go=n=>{n=Math.max(0,Math.min(slides.length-1,n));deck.scrollTo({left:n*deck.clientWidth,behavior:'smooth'})};
+const next=()=>{const s=slides[cur()];const hid=[...s.querySelectorAll('.frag:not(.on)')];
+ if(hid.length){const m=Math.min(...hid.map(e=>+e.dataset.step||0));hid.filter(e=>(+e.dataset.step||0)===m).forEach(e=>e.classList.add('on'))}
+ else go(cur()+1)};
+const prev=()=>go(cur()-1);
+const reset=()=>slides[cur()].querySelectorAll('.frag').forEach(e=>e.classList.remove('on'));
+const toggleNotes=()=>{const on=document.body.classList.toggle('shownotes');nbtn.setAttribute('aria-pressed',on)};
+const fs=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.getElementById('next').addEventListener('click',next);
+document.getElementById('prev').addEventListener('click',prev);
+document.getElementById('rbtn').addEventListener('click',reset);
+document.getElementById('fbtn').addEventListener('click',fs);
+nbtn.addEventListener('click',toggleNotes);
+deck.addEventListener('click',e=>{if(e.target.closest('.stage'))next()});
+deck.addEventListener('scroll',update,{passive:true});
+window.addEventListener('resize',()=>{if(last>=0)deck.scrollTo({left:last*deck.clientWidth})});
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const k=e.key;
+ if(k==='ArrowRight'||k===' '||k==='PageDown'||k==='Enter'){e.preventDefault();next()}
+ else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev()}
+ else if(k==='Home'){e.preventDefault();go(0)}
+ else if(k==='End'){e.preventDefault();go(slides.length-1)}
+ else if(k==='n'||k==='N')toggleNotes();
+ else if(k==='r'||k==='R')reset();
+ else if(k==='f'||k==='F')fs();
+});
+update();
+}
+</script>
+</body>
+</html>
