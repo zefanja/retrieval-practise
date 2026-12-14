@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy · Block 1 &amp; 2 · CPD Fortbildung</title>
+<style>
+:root{
+  --bg:#0f1b3d; --bg2:#16255a; --tile:#1f3a8a; --tile-h:#2a4bb0; --gold:#f5c542;
+  --ink:#f4f6fb; --muted:#aab4d4; --ok:#2fb36d; --half:#e0a526; --no:#c94b4b;
+  --paper:#ffffff; --paper-ink:#1b2238; --line:#d8deeb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at top,var(--bg2),var(--bg));color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap}
+header h1{font-size:1.25rem;margin:0;letter-spacing:.02em}
+header h1 span{color:var(--gold)}
+header .sp{flex:1}
+.tb{background:rgba(255,255,255,.1);color:var(--ink);padding:8px 14px;font-size:.9rem}
+.tb:hover{background:rgba(255,255,255,.18)}
+.tb.on{background:var(--gold);color:#1b1b1b;font-weight:600}
+
+main{flex:1;padding:0 20px 12px;display:flex}
+.board{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:auto repeat(4,1fr);gap:10px}
+.cat{background:#0b1430;border-radius:10px;padding:12px 8px;text-align:center;font-weight:700;
+  font-size:clamp(.8rem,1.15vw,1.05rem);line-height:1.25;display:flex;flex-direction:column;justify-content:center;min-height:78px}
+.cat small{display:block;font-weight:400;color:var(--muted);font-size:.78em;margin-top:4px}
+.tile{background:var(--tile);color:var(--gold);font-size:clamp(1.6rem,3.4vw,3rem);font-weight:800;
+  border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:70px;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:background .15s,transform .1s;position:relative}
+.tile:hover{background:var(--tile-h);transform:translateY(-2px)}
+.tile.used{background:rgba(255,255,255,.05);color:rgba(255,255,255,.18);box-shadow:none}
+.tile.used:hover{transform:none}
+.tile .who{position:absolute;bottom:6px;left:0;right:0;font-size:.75rem;font-weight:500;color:var(--muted)}
+
+footer{display:flex;gap:10px;padding:10px 20px 18px;flex-wrap:wrap;justify-content:center}
+.team{background:#0b1430;border-radius:12px;padding:10px 16px;min-width:150px;text-align:center}
+.team .n{font-size:.95rem;color:var(--muted)}
+.team .s{font-size:2rem;font-weight:800;color:var(--ink)}
+.team .adj{display:none;gap:6px;justify-content:center;margin-top:4px}
+body.mod .team .adj{display:flex}
+.adj button{background:rgba(255,255,255,.1);color:var(--ink);padding:2px 10px;font-size:.85rem}
+
+/* Overlay / Modal */
+.ov{position:fixed;inset:0;background:rgba(5,10,25,.82);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.ov.show{display:flex}
+.modal{background:var(--bg2);border-radius:16px;width:min(1000px,100%);max-height:94vh;overflow:auto;
+  padding:26px 32px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.95rem;margin-bottom:10px}
+.mhead .val{color:var(--gold);font-weight:800;font-size:1.3rem}
+.badge{background:var(--gold);color:#1b1b1b;font-size:.75rem;font-weight:700;padding:3px 8px;border-radius:999px}
+.qtext{font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.4;margin:6px 0 18px;font-weight:600}
+.timer{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ok);transition:width .25s linear,background .3s}
+.time{font-size:1.8rem;font-weight:800;min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+.timer.warn .bar i{background:var(--half)} .timer.over .bar i{background:var(--no)}
+.timer.over .time{color:var(--no)}
+.timer.read .bar i{background:#7f8bb0}
+.timer.read .time{font-size:1.1rem;color:var(--muted);min-width:110px}
+.tbtn{background:rgba(255,255,255,.12);color:var(--ink);padding:8px 12px;font-size:.9rem}
+.tbtn:hover{background:rgba(255,255,255,.2)}
+.sol{background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:16px 20px;margin-bottom:16px;display:none}
+.sol.show{display:block}
+.sol h3{margin:0 0 8px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:#5b6684}
+.sol .kern{font-size:1.1rem;font-weight:600;margin:0 0 12px}
+.crit{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.95rem;line-height:1.45}
+.crit b{white-space:nowrap}
+.crit .v{color:var(--ok)} .crit .t{color:#a6740b}
+.sol .hint{margin-top:10px;font-size:.88rem;color:#5b6684}
+.reveal{background:var(--gold);color:#1b1b1b;font-weight:700;padding:10px 18px;margin-bottom:16px}
+.award{border-top:1px solid rgba(255,255,255,.15);padding-top:14px}
+.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.turn .who{font-size:1.25rem;font-weight:700}
+.turn .who b{color:var(--gold)}
+.turn button{padding:8px 14px;font-weight:700;color:#fff;font-size:.95rem}
+.turn .next{color:var(--muted);font-size:.9rem}
+.tlog{margin-top:10px;color:var(--muted);font-size:.92rem;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tlog .undo{background:transparent;color:var(--muted);text-decoration:underline;padding:0 4px;font-size:.88rem}
+.team.active{outline:3px solid var(--gold)}
+.team .zug{display:none;font-size:.72rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.team.active .zug{display:block}
+.b-ok{background:var(--ok)} .b-half{background:var(--half)} .b-no{background:var(--no)}
+.mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.close{background:var(--gold);color:#1b1b1b;font-weight:700;padding:10px 20px}
+.cancel{background:transparent;color:var(--muted);padding:10px 14px}
+
+/* Panels */
+.panel{background:var(--paper);color:var(--paper-ink);border-radius:16px;width:min(560px,100%);padding:24px 28px}
+.panel h2{margin:0 0 14px}
+.trow{display:flex;gap:8px;margin-bottom:8px}
+.trow input{flex:1;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.trow button{background:#eef1f8;padding:0 12px}
+.pbtn{background:var(--tile);color:#fff;padding:9px 16px}
+.pbtn.alt{background:#eef1f8;color:var(--paper-ink)}
+.help{font-size:.88rem;color:#5b6684;line-height:1.5;margin-top:14px}
+kbd{background:#eef1f8;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.85em}
+
+/* Katalog */
+#katalog .doc{background:var(--paper);color:var(--paper-ink);border-radius:16px;width:min(980px,100%);max-height:94vh;overflow:auto;padding:28px 36px}
+.doc h2{margin:0 0 4px} .doc .sub{color:#5b6684;margin:0 0 18px;font-size:.92rem}
+.doc h3{margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--tile);color:var(--tile)}
+.ki{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px;break-inside:avoid}
+.ki .kq{font-weight:600;margin:0 0 6px}
+.ki .kq em{font-style:normal;color:var(--tile);font-weight:800;margin-right:6px}
+.ki .kk{margin:0 0 8px}
+.dtools{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px}
+
+@media print{
+  body{background:#fff;color:#000}
+  header,main,footer,#qov,#teams{display:none!important}
+  #katalog{position:static;display:block!important;background:none;padding:0}
+  #katalog .doc{max-height:none;overflow:visible;box-shadow:none;width:auto;padding:0}
+  .dtools{display:none}
+  .ki{border-color:#bbb}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Jeopardy · <span>Block 1 &amp; 2</span></h1>
+  <div class="sp"></div>
+  <button class="tb" id="bTeams">Teams</button>
+  <button class="tb" id="bMod" title="Taste M">Moderatormodus</button>
+  <button class="tb" id="bKat">Lösungskatalog</button>
+  <button class="tb" id="bReset">Neues Spiel</button>
+</header>
+<main><div class="board" id="board"></div></main>
+<footer id="scores"></footer>
+
+<!-- Frage -->
+<div class="ov" id="qov">
+  <div class="modal">
+    <div class="mhead"><span id="mCat"></span><span class="val" id="mVal"></span><span class="badge" id="mScen">Szenario</span><span style="flex:1"></span><span id="mWeek"></span></div>
+    <div class="qtext" id="mQ"></div>
+    <div class="timer" id="timer">
+      <div class="bar"><i id="tBar"></i></div>
+      <div class="time" id="tTime">60</div>
+      <button class="tbtn" id="tToggle" title="Leertaste">Pause</button>
+      <button class="tbtn" id="tPlus" title="Taste +">+10 s</button>
+      <button class="tbtn" id="tReset" title="Taste R">↺ 60 s</button>
+    </div>
+    <button class="reveal" id="bReveal">Erwartungshorizont aufdecken</button>
+    <div class="sol" id="sol"></div>
+    <div class="award">
+      <div class="turn" id="turn"></div>
+      <div class="tlog" id="tlog"></div>
+    </div>
+    <div class="mfoot">
+      <button class="cancel" id="bCancel" title="Esc">Abbrechen (Feld bleibt offen)</button>
+      <button class="close" id="bClose">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- Teams -->
+<div class="ov" id="teams">
+  <div class="panel">
+    <h2>Teams</h2>
+    <div id="tlist"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="pbtn alt" id="tAdd">+ Team</button>
+      <span style="flex:1"></span>
+      <button class="pbtn" id="tDone">Übernehmen</button>
+    </div>
+    <div class="help">
+      <b>Ablauf:</b> Das Team, das am Zug ist (gelb markiert), wählt Kategorie und Punktwert → Frage öffnen, nach 10 Sekunden Lesezeit startet automatisch der 60-Sekunden-Timer („Jetzt starten“ überspringt die Lesezeit) → Team antwortet → richtig (volle Punkte), teilweise (halbe Punkte) oder „nicht gewusst“. Bei „nicht gewusst“ ist das nächste Team dran und bekommt neue 60 Sekunden; es kann die Punkte gewinnen. Weiß es keiner, wird aufgelöst → „Fertig“. Danach wechselt das Wahlrecht reihum zum nächsten Team.<br>
+      <b>Tasten:</b> <kbd>Leertaste</kbd> Timer Pause/Weiter · <kbd>+</kbd> 10 s dazu · <kbd>R</kbd> Timer neu · <kbd>Esc</kbd> abbrechen · <kbd>M</kbd> Moderatormodus.<br>
+      Der Spielstand wird im Browser gespeichert und übersteht ein Neuladen.
+    </div>
+  </div>
+</div>
+
+<!-- Katalog -->
+<div class="ov" id="katalog">
+  <div class="doc">
+    <div class="dtools"><button class="pbtn alt" onclick="window.print()">Drucken / PDF</button><button class="pbtn" id="kClose">Schließen</button></div>
+    <h2>Lösungskatalog mit Erwartungshorizont</h2>
+    <p class="sub">Jeopardy zu Block 1 (Klassenführung &amp; Routinen, W1–7) und Block 2 (Effektive Instruktion, W8–13). Jede Frage ist in 60 Sekunden mündlich beantwortbar. 5 Kategorien × 4 Fragen (10–40 Punkte). Volle Punktzahl und Teilpunkte (halbe Punktzahl) nach den Kriterien unten. Spielregel: Das Team am Zug antwortet zuerst. Weiß es die Antwort nicht, ist das nächste Team dran (neue 60 Sekunden) und kann die Punkte gewinnen – reihum, bis ein Team antwortet oder alle es versucht haben. Das Wahlrecht wechselt nach jeder Frage reihum.</p>
+    <div id="kbody"></div>
+  </div>
+</div>
+
+<script>
+const CATS = [
+ {name:"Erwartungen & Zäsuren", weeks:"W1–2", qs:[
+  {v:10,w:"W1",q:"Formuliere „Kommt bitte respektvoll in den Raum“ so um, dass man es beobachten kann.",
+   k:"Konkretes, beobachtbares Verhalten statt eines Haltungsworts.",
+   voll:"Die Umformulierung ist beobachtbar, positiv formuliert und prüfbar, z. B. „Still eintreten, innerhalb von 60 Sekunden am Starter arbeiten, Heft aufgeschlagen.“",
+   teil:"Konkreter als das Original, aber noch teilweise vage („leise sein“) oder negativ formuliert („nicht reden“).",
+   h:"Verhalten ist ein Curriculum: Was man nicht genau beschreiben kann, kann man nicht üben."},
+  {v:20,w:"W1–2",s:1,q:"Ein Kollege sagt: „Routinen üben mit Zehntklässlern ist Zeitverschwendung.“ Was entgegnest du?",
+   k:"Verhalten ist ein Curriculum, und die Zeit fürs Üben kommt zurück.",
+   voll:"Mindestens zwei Argumente: Verhalten muss wie Fachinhalt erklärt, modelliert, geübt, geprüft und rückgemeldet werden · die Investition amortisiert sich in wenigen Wochen · Ton und Framing an das Alter anpassen, die Struktur beibehalten · auch Sek II braucht explizite Normen.",
+   teil:"Ein tragfähiges Argument.",
+   h:"Typische Fehlvorstellung: „Bei Teenagern wirkt das kindisch.“"},
+  {v:30,w:"W2",s:1,q:"Bei der Begrüßung stehen 25 von 28. Zwei lehnen am Tisch, einer kramt im Rucksack. Du grüßt trotzdem und lässt alle setzen. Welche Botschaft sendet das, und was tust du stattdessen?",
+   k:"Botschaft: „Halbherzig reicht hier.“ Stattdessen auf 100 % warten.",
+   voll:"Botschaft benannt und Alternative beschrieben: am festen Punkt stehen bleiben, warten, bis alle stehen und still sind (ggf. nonverbal oder anonym korrigieren: „Zwei fehlen noch“), warm grüßen, erst dann das Setz-Signal geben.",
+   teil:"Nur die Botschaft oder nur die Alternative.",
+   h:"Die Begrüßung ist der erste 100 %-Moment der Stunde."},
+  {v:40,w:"W2",s:1,q:"Es sind noch 6 Minuten, der Stoff ist durch. Du sagst: „Ihr könnt schon mal leise packen.“ Was ist das Problem? Nenne die drei Bausteine eines geplanten Stundenendes.",
+   k:"Der Satz lehrt die Norm, morgen noch früher zu packen.",
+   voll:"Problem benannt und alle drei Bausteine: Puffer (Ende ca. 3 Minuten vor dem Klingeln geplant) · geordneter Abschluss (gepackt wird auf Signal, verabschiedet im Stehen) · Reservekarten (2–3 Abruf-Fragen für übrige Minuten).",
+   teil:"Problem und ein bis zwei Bausteine, oder alle drei Bausteine ohne das Problem.",
+   h:"Anfang und Ende der Stunde sind dieselbe Zäsur."}
+ ]},
+ {name:"Signal, Anweisung, Übergang", weeks:"W3", qs:[
+  {v:10,w:"W3",q:"Warum besteht „Passt mal auf!“ den Anweisungs-Vierercheck nicht? Formuliere eine bessere Anweisung.",
+   k:"Sie sagt nicht, was konkret zu tun ist, und ist nicht beobachtbar.",
+   voll:"Begründung über den Vierercheck (konkret? sequenziell? beobachtbar? ≤ 12 Wörter pro Schritt?) – mindestens „nicht konkret“ und „nicht beobachtbar“ – und eine knappe, beobachtbare Alternative, z. B. „Stift ablegen, Blick zu mir.“",
+   teil:"Nur die Begründung oder nur die bessere Anweisung.",
+   h:"„Passt auf!“ ist ein Wunsch, keine Anweisung. Was man nicht sehen kann, kann man nicht einfordern."},
+  {v:20,w:"W3",s:1,q:"Nach deinem Signal reden vier Schüler weiter. Du beginnst trotzdem zu erklären, nur lauter. Was läuft falsch?",
+   k:"Man redet nie gegen Unruhe an.",
+   voll:"Fehler benannt und Alternative: warten (eher leiser als lauter), bis 100 % Blickkontakt da ist, ggf. Signal wiederholen oder kleinste Intervention, erst dann sprechen.",
+   teil:"Fehler erkannt, aber ohne Alternative.",
+   h:"Fehlvorstellung: „Lauter werden hilft.“"},
+  {v:30,w:"W3",s:1,q:"Warum scheitert „Macht euch jetzt mal fertig für die Gruppenarbeit“? Formuliere den Übergang neu.",
+   k:"Ein einziger Auftrag statt einer Schrittfolge.",
+   voll:"Diagnose und Neuformulierung mit Signal/Warten, nummerierten Schritten und klarem Startwort, z. B. „Gestartet wird auf ‚Los‘. 1. Heft zu. 2. Stuhl leise an Tisch B. 3. Blatt liegt umgedreht. – Los.“",
+   teil:"Nur die Diagnose, oder eine Neuformulierung ohne Nummerierung bzw. ohne Startsignal.",
+   h:"Übergang = Signal → warten → nummerierte Anweisung → klare Abgrenzung."},
+  {v:40,w:"W3",s:1,q:"In Klasse 11 legen die Schnellen schon bei Schritt 1 los, Schritt 3 hört niemand mehr. Welches Werkzeug hilft, und warum passt es zur Sek II?",
+   k:"Der Ankündigungs-Start: Das Startwort kommt vor den Schritten.",
+   voll:"Ankündigungs-Start (Brighten the Lines) mit Erklärung: „Gestartet wird erst, wenn ich ‚Los‘ sage“ steht vor den Schritten · passt zur Sek II, weil er erwachsen wirkt und keinen Countdown braucht.",
+   teil:"Werkzeug sinngemäß richtig, ohne Begründung für die Sek II.",
+   h:"Der Countdown („3, 2, 1 … los“) ist die gleichwertige Variante, vor allem für Sek I."}
+ ]},
+ {name:"Präsenz & Intervention", weeks:"W4–5", qs:[
+  {v:10,w:"W4",q:"Welche körperlichen Stellschrauben setzt du vor einer wichtigen Anweisung ein?",
+   k:"Stillstehen, fester Punkt, ruhiges formales Register.",
+   voll:"Mindestens drei: stehen bleiben (square up, stand still) · fester Punkt im Raum · ausatmen · formales Register · wenige Worte · Stille aushalten.",
+   teil:"Eine oder zwei Stellschrauben.",
+   h:"Action Step W4: „Vor jeder wichtigen Anweisung: stehen bleiben, ausatmen, dann sprechen.“"},
+  {v:20,w:"W5",s:1,q:"Bei der Stillarbeit flüstern zwei Schüler hinten. Welche Stufe der Interventionsleiter wählst du zuerst, und warum?",
+   k:"Nonverbal: Blick, Geste, Nähe.",
+   voll:"Nonverbale Stufe und Begründung: kleinste wirksame Intervention, der Unterricht läuft für alle anderen weiter.",
+   teil:"Richtige Stufe ohne Begründung.",
+   h:"Nonverbal löst einen Großteil der kleinen Störungen lautlos."},
+  {v:30,w:"W4",s:1,q:"Ein Schüler sagt vor der Klasse: „Das ist doch voll unnötig hier.“ Du spürst Ärger. Was tust du in den nächsten 5 Sekunden?",
+   k:"Erst sich selbst regulieren, dann kurz und ruhig reagieren.",
+   voll:"Drei Aspekte: Reset-Anker (atmen, innerer Satz) · emotionale Konstanz, Störung nicht persönlich nehmen, kein Ärger in der Stimme · kurze Reaktion im formalen Register, Klärung nach der Stunde (W.I.N.).",
+   teil:"Zwei der drei Aspekte.",
+   h:"Das eigene Verhalten ist der einzige direkt kontrollierbare Hebel."},
+  {v:40,w:"W5",s:1,q:"Eine Kollegin sagt: „Kleine Störungen ignoriere ich, 90 % arbeiten ja.“ Was entgegnest du in einem Satz, und mit welchen zwei Stufen der Interventionsleiter würdest du zuerst reagieren?",
+   k:"Wer 90 % akzeptiert, verhandelt künftig über die Zahl.",
+   voll:"Gegenargument (100 %-Prinzip: 90 % akzeptieren heißt, künftig über die Zahl zu verhandeln, Normverstöße normalisieren sich) und die zwei unteren Stufen: nonverbaler Hinweis · positive Gruppenkorrektur.",
+   teil:"Nur das Gegenargument oder nur die Stufen.",
+   h:"Leiter: nonverbal → positive Gruppenkorrektur → anonyme Einzelkorrektur → leise am Platz → blitzschnell öffentlich → Konsequenz."}
+ ]},
+ {name:"Vom Ziel her planen", weeks:"W8, W9, W13", qs:[
+  {v:10,w:"W9",q:"Warum ist „Heute: Photosynthese“ kein Lernziel? Formuliere ein Mindestziel.",
+   k:"Ein Thema ist kein Ziel.",
+   voll:"Begründung und ein prüfbares Mindestziel, das sagt, was am Ende alle können, z. B. „Alle können die Wortgleichung der Photosynthese aufschreiben und erklären, wozu die Pflanze Licht braucht.“",
+   teil:"Ziel formuliert, aber nicht prüfbar oder nicht auf alle bezogen.",
+   h:"Ampel für Meilensteine: aufbauend · ansteigend · prüfbar."},
+  {v:20,w:"W13",s:1,q:"Dein Do Now hat drei Fragen, alle zum Stoff von gestern. Was würdest du ändern?",
+   k:"Wiederholung verteilen: gestern, letzte Woche, letzter Monat.",
+   voll:"3–5 Fragen aus gestern, letzter Woche und letztem Monat und die Begründung: verteiltes Wiederholen (Spacing) sichert das Behalten.",
+   teil:"Ältere Inhalte ergänzt, aber ohne Begründung.",
+   h:"Die Routine aus W2 bekommt eine zweite Aufgabe (Vorgriff auf Spacing, W18)."},
+  {v:30,w:"W8",s:1,q:"Ein Stundenprofil zeigt 20 Minuten Erklären am Stück, danach sofort 25 Minuten Einzelarbeit. Wo liegt das Problem?",
+   k:"Das gemeinsame Üben (We do) fehlt.",
+   voll:"Problem präzise benannt: Zwischen Erklären und Einzelarbeit fehlt die Phase des gemeinsamen Übens; niemand prüft, ob es bei allen angekommen ist, bevor allein geübt wird (Gefahr: Fehler werden eingeübt). Zuordnung zu Rosenshine P5 als Bonus.",
+   teil:"Nur allgemein „zu viel Lehrerrede“ oder „zu lange Erklärung“, ohne das fehlende gemeinsame Üben zu benennen.",
+   h:"Häufigster Fehler laut W8: nach dem Erklären sofort in die Einzelarbeit."},
+  {v:40,w:"W13",s:1,q:"Von 27 Exit Tickets heißt es 12 × „kann es“, 5 × „fast“, 10 × „noch nicht“. Welche Faustregel greift, und was ist deine Konsequenz für morgen?",
+   k:"Mehr als ein Drittel nicht sicher → neuer Anlauf für alle.",
+   voll:"Faustregel richtig angewendet (15 von 27 nicht sicher, schon „noch nicht“ allein ist über ein Drittel) und konkrete Konsequenz: den häufigsten Fehler gezielt aufgreifen, kurz neu erklären bzw. Falle vorführen, gemeinsam mit Boards üben, bis ca. 4 von 5 richtig liegen.",
+   teil:"Konsequenz ohne Regel, oder Regel ohne konkreten Plan.",
+   h:"Exit Tickets werden sortiert, nicht benotet."}
+ ]},
+ {name:"I do – We do – You do", weeks:"W10–12", qs:[
+  {v:10,w:"W10",q:"Was ist der „Fluch des Wissens“, und welches Experiment zeigt ihn?",
+   k:"Wer etwas gut kann, unterschätzt, was Anfängern fehlt.",
+   voll:"Definition und Newtons Klopf-Experiment: geschätzt, dass jedes zweite Lied erkannt wird, tatsächlich 3 von 120.",
+   teil:"Nur Definition oder nur das Experiment.",
+   h:"Gegenmittel: die Halbier-Regel."},
+  {v:20,w:"W10",q:"Nenne die vier Bausteine einer Erklärung.",
+   k:"Klein schneiden · laut denken · alle antworten lassen · festhalten.",
+   voll:"Alle vier: klein schneiden (ein neues Element nach dem anderen) · laut denken (mit vorgeführter Falle) · nach jedem Schritt alle antworten lassen · festhalten (Stifte weg, danach abschreiben, Tafelbild bleibt).",
+   teil:"Zwei oder drei Bausteine.",
+   h:"Rosenshine P2: kleine Schritte mit Übung nach jedem Schritt."},
+  {v:30,w:"W11",s:1,q:"Beim gemeinsamen Üben antworten drei Meldungen richtig, und du startest die Einzelarbeit. Was ist das Problem, und wie prüfst du besser?",
+   k:"Es melden sich die, die es können.",
+   voll:"Problem (verzerrte Stichprobe) · alle antworten lassen, z. B. Mini-Whiteboards · Schwelle: erst bei ca. 4 von 5 richtig weiter, sonst zurück ins gemeinsame Üben.",
+   teil:"Zwei der drei Teile.",
+   h:"Verfrühte Einzelarbeit übt Fehler ein."},
+  {v:40,w:"W12",s:1,q:"Während der Einzelarbeit hilfst du vom Pult aus, wer sich meldet. Bei Max bleibst du 4 Minuten. Am Ende zeigen viele Hefte denselben Fehler. Nenne drei Dinge, die du anders machst.",
+   k:"Route statt Meldungen, kurze Hilfen, Sammelklärung.",
+   voll:"Drei passende Änderungen, z. B.: früh in den Raum gehen und einer Route folgen statt den Meldungen · Hefte lesen · höchstens 60 Sekunden pro Hilfe (Hilfen von klein nach groß) · vorher Prüf-Fokus festlegen · beim dritten gleichen Fehler Sammelklärung für alle.",
+   teil:"Eine oder zwei passende Änderungen.",
+   h:"Einzelarbeit ist die Phase, in der man am meisten über die Klasse erfährt."}
+ ]}
+];
+
+const KEY="jeopardy-cpd-b12-v2";
+let st={teams:[{name:"Team 1",score:0},{name:"Team 2",score:0},{name:"Team 3",score:0}],used:{},mod:false,turn:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams)st=s;}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function renderBoard(){
+  const b=$("board");b.innerHTML="";
+  CATS.forEach(c=>{const d=document.createElement("div");d.className="cat";d.innerHTML=esc(c.name)+"<small>"+c.weeks+"</small>";b.appendChild(d);});
+  for(let r=0;r<4;r++){
+    CATS.forEach((c,ci)=>{
+      const q=c.qs[r],key=ci+"-"+r,u=st.used[key];
+      const t=document.createElement("button");t.className="tile"+(u?" used":"");
+      t.innerHTML=q.v+(u&&u.label?'<span class="who">'+esc(u.label)+"</span>":"");
+      t.onclick=()=>openQ(ci,r);b.appendChild(t);
+    });
+  }
+}
+function renderScores(){
+  const f=$("scores");f.innerHTML="";
+  st.teams.forEach((t,i)=>{
+    const d=document.createElement("div");d.className="team";
+    if(i===st.turn%st.teams.length)d.classList.add("active");
+    d.innerHTML='<div class="zug">am Zug</div><div class="n">'+esc(t.name)+'</div><div class="s">'+t.score+'</div><div class="adj"><button data-d="-10">−10</button><button data-d="10">+10</button></div>';
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{t.score+=+b.dataset.d;save();renderScores();});
+    f.appendChild(d);
+  });
+}
+function setMod(on){st.mod=on;document.body.classList.toggle("mod",on);$("bMod").classList.toggle("on",on);save();if(cur)renderSol();}
+
+/* Frage-Dialog */
+let cur=null,revealed=false,order=[],pos=0,tlog=[],result=null,startTeam=0;
+function solHTML(q){
+  return '<h3>Erwartungshorizont</h3><p class="kern">'+esc(q.k)+'</p><div class="crit"><b class="v">Volle Punkte</b><span>'+esc(q.voll)+'</span><b class="t">Teilpunkte</b><span>'+esc(q.teil)+'</span></div>'+(q.h?'<div class="hint">Hinweis: '+esc(q.h)+'</div>':"");
+}
+function renderSol(){
+  const q=CATS[cur.ci].qs[cur.r],show=st.mod||revealed;
+  $("sol").innerHTML=solHTML(q);$("sol").classList.toggle("show",show);
+  $("bReveal").style.display=show?"none":"inline-block";
+}
+function openQ(ci,r){
+  cur={ci,r};const c=CATS[ci],q=c.qs[r];revealed=false;
+  const prev=st.used[ci+"-"+r],n=st.teams.length;
+  startTeam=(prev&&prev.start!=null?prev.start:st.turn)%n;
+  order=[];for(let k=0;k<n;k++)order.push((startTeam+k)%n);
+  pos=0;tlog=[];result=null;
+  $("mCat").textContent=c.name;$("mVal").textContent=q.v+" Punkte";$("mWeek").textContent=q.w;
+  $("mScen").style.display=q.s?"inline-block":"none";$("mQ").textContent=q.q;
+  renderSol();renderAward();$("qov").classList.add("show");
+  tReset();rLeft=READ;tStart();
+}
+function renderAward(){
+  const q=CATS[cur.ci].qs[cur.r],tu=$("turn"),lg=$("tlog"),nm=i=>esc(st.teams[i].name);
+  if(result===null&&pos<order.length){
+    const i=order[pos],nx=pos+1<order.length?order[pos+1]:null;
+    tu.innerHTML='<span class="who">'+(pos>0?"Jetzt darf ":"Am Zug: ")+'<b>'+nm(i)+'</b></span>'+
+      '<button class="b-ok" data-a="1">✓ richtig +'+q.v+'</button>'+
+      '<button class="b-half" data-a="0.5">½ teilweise +'+(q.v/2)+'</button>'+
+      '<button class="b-no" data-a="0">✗ nicht gewusst</button>'+
+      '<span class="next">'+(nx!==null?"→ dann ist "+nm(nx)+" dran":"→ letzte Chance, danach Auflösung")+'</span>';
+    tu.querySelectorAll("button").forEach(b=>b.onclick=()=>decide(+b.dataset.a));
+  } else if(result){
+    tu.innerHTML='<span class="who"><b>'+nm(result.team)+'</b> erhält '+Math.round(q.v*result.frac)+' Punkte.</span>';
+  } else {
+    tu.innerHTML='<span class="who">Keines der Teams wusste es – keine Punkte.</span>';
+  }
+  lg.innerHTML=tlog.map(e=>nm(e.team)+": "+(e.frac===0?"✗":e.frac===1?"✓":"½")).join(" · ")+
+    (tlog.length?'<button class="undo" id="bUndo">rückgängig</button>':"");
+  if(tlog.length)$("bUndo").onclick=undo;
+}
+function decide(frac){
+  const i=order[pos];tlog.push({team:i,frac});
+  if(frac>0){result={team:i,frac};tStop();revealed=true;renderSol();}
+  else{pos++;if(pos<order.length){tReset();tStart();}else{tStop();revealed=true;renderSol();}}
+  renderAward();
+}
+function undo(){
+  const e=tlog.pop();if(!e)return;
+  if(result){result=null;}else{pos=Math.max(0,pos-1);}
+  revealed=false;renderSol();tReset();renderAward();
+}
+function closeQ(commit){
+  tStop();
+  if(commit){
+    const key=cur.ci+"-"+cur.r,q=CATS[cur.ci].qs[cur.r],prev=st.used[key];
+    if(prev&&prev.award)for(const i in prev.award)if(st.teams[i])st.teams[i].score-=Math.round(q.v*prev.award[i]);
+    const award={};let label="–";
+    if(result&&st.teams[result.team]){award[result.team]=result.frac;st.teams[result.team].score+=Math.round(q.v*result.frac);label=st.teams[result.team].name+(result.frac<1?" (½)":"");}
+    st.used[key]={award,label,start:startTeam};
+    if(!prev)st.turn=(startTeam+1)%st.teams.length;
+    save();renderBoard();renderScores();
+  }
+  $("qov").classList.remove("show");cur=null;
+}
+$("bReveal").onclick=()=>{revealed=true;renderSol();};
+$("bClose").onclick=()=>closeQ(true);
+$("bCancel").onclick=()=>closeQ(false);
+
+/* Timer */
+const T0=60,READ=10;let rLeft=0,tLeft=T0,tMax=T0,tRun=false,tLast=0,tRaf=null,beeped=false;
+function tDraw(){
+  const el=$("timer"),rd=rLeft>0;el.classList.toggle("read",rd);
+  if(rd){
+    $("tTime").textContent="Lesezeit "+Math.ceil(rLeft);
+    $("tBar").style.width=(rLeft/READ*100)+"%";
+    el.classList.remove("warn","over");$("tToggle").textContent="Jetzt starten";return;
+  }
+  const s=Math.max(0,Math.ceil(tLeft));$("tTime").textContent=s;
+  $("tBar").style.width=Math.max(0,tLeft/tMax*100)+"%";
+  el.classList.toggle("warn",tLeft<=10&&tLeft>0);el.classList.toggle("over",tLeft<=0);
+  $("tToggle").textContent=tRun?"Pause":(tLeft<=0?"Zeit!":"Weiter");
+}
+function tick(now){
+  if(!tRun)return;let dt=(now-tLast)/1000;tLast=now;
+  if(rLeft>0){rLeft-=dt;if(rLeft>0){tDraw();tRaf=requestAnimationFrame(tick);return;}dt=-rLeft;rLeft=0;}
+  tLeft-=dt;
+  if(tLeft<=0){tLeft=0;tRun=false;if(!beeped){beep();beeped=true;}}
+  tDraw();if(tRun)tRaf=requestAnimationFrame(tick);
+}
+function tStart(){if(tLeft<=0)return;tRun=true;tLast=performance.now();cancelAnimationFrame(tRaf);tRaf=requestAnimationFrame(tick);tDraw();}
+function tStop(){tRun=false;cancelAnimationFrame(tRaf);tDraw();}
+function tReset(){tStop();rLeft=0;tLeft=T0;tMax=T0;beeped=false;tDraw();}
+function tPlus(){const wasOver=tLeft<=0;tLeft+=10;tMax=Math.max(tMax,tLeft);beeped=false;if(wasOver)tStart();else tDraw();}
+function tToggle(){if(rLeft>0){rLeft=0;tStart();}else if(tRun)tStop();else tStart();}
+$("tToggle").onclick=tToggle;
+$("tPlus").onclick=tPlus;
+$("tReset").onclick=()=>{tReset();tStart();};
+let actx=null;
+function beep(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.25,0.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=660;o.connect(g);g.connect(actx.destination);
+      const t=actx.currentTime+d;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);o.start(t);o.stop(t+0.22);});
+  }catch(e){}
+}
+
+/* Teams */
+function renderTeamList(){
+  const l=$("tlist");l.innerHTML="";
+  st.teams.forEach((t,i)=>{
+    const r=document.createElement("div");r.className="trow";
+    r.innerHTML='<input value="'+esc(t.name).replace(/"/g,"&quot;")+'"><button title="Entfernen">✕</button>';
+    r.querySelector("input").oninput=e=>{t.name=e.target.value||("Team "+(i+1));};
+    r.querySelector("button").onclick=()=>{if(st.teams.length>1){st.teams.splice(i,1);renderTeamList();}};
+    l.appendChild(r);
+  });
+}
+$("bTeams").onclick=()=>{renderTeamList();$("teams").classList.add("show");};
+$("tAdd").onclick=()=>{if(st.teams.length<8){st.teams.push({name:"Team "+(st.teams.length+1),score:0});renderTeamList();}};
+$("tDone").onclick=()=>{st.turn=(st.turn||0)%st.teams.length;save();renderScores();$("teams").classList.remove("show");};
+
+/* Katalog */
+function renderKatalog(){
+  let h="";
+  CATS.forEach(c=>{
+    h+="<h3>"+esc(c.name)+" <span style='font-weight:400;color:#5b6684'>("+c.weeks+")</span></h3>";
+    c.qs.forEach(q=>{
+      h+='<div class="ki"><p class="kq"><em>'+q.v+'</em>'+(q.s?"<span class='badge' style='margin-right:6px'>Szenario</span>":"")+esc(q.q)+' <span style="color:#5b6684;font-weight:400">· '+q.w+'</span></p>'+
+         '<p class="kk"><b>Kern:</b> '+esc(q.k)+'</p><div class="crit"><b class="v">Volle Punkte</b><span>'+esc(q.voll)+'</span><b class="t">Teilpunkte</b><span>'+esc(q.teil)+'</span></div>'+
+         (q.h?'<div class="hint" style="margin-top:8px;font-size:.88rem;color:#5b6684">Hinweis: '+esc(q.h)+'</div>':"")+'</div>';
+    });
+  });
+  $("kbody").innerHTML=h;
+}
+$("bKat").onclick=()=>{
+  if(!st.mod&&!confirm("Der Lösungskatalog zeigt alle Antworten. Wirklich öffnen (z. B. nicht während der Beamer läuft)?"))return;
+  renderKatalog();$("katalog").classList.add("show");
+};
+$("kClose").onclick=()=>$("katalog").classList.remove("show");
+$("bMod").onclick=()=>setMod(!st.mod);
+$("bReset").onclick=()=>{if(confirm("Neues Spiel starten? Punkte und aufgedeckte Felder werden zurückgesetzt, die Teams bleiben.")){st.used={};st.turn=0;st.teams.forEach(t=>t.score=0);save();renderBoard();renderScores();}};
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if($("qov").classList.contains("show")){
+    if(e.code==="Space"){e.preventDefault();tToggle();}
+    else if(e.key==="+"||e.key==="="){tPlus();}
+    else if(e.key==="r"||e.key==="R"){tReset();tStart();}
+    else if(e.key==="Escape"){closeQ(false);}
+  } else if(e.key==="Escape"){$("teams").classList.remove("show");$("katalog").classList.remove("show");}
+  if(e.key==="m"||e.key==="M")setMod(!st.mod);
+});
+
+if(st.turn==null)st.turn=0;setMod(st.mod);renderBoard();renderScores();
+</script>
+</body>
+</html>
