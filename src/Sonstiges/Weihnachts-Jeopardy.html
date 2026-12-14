@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachts-Jeopardy</title>
+<meta name="claude:search" content="Ein Jeopardy-Quiz zu Weihnachten und Advent für 2 bis 4 Teams mit 6 Kategorien zu je 5 Fragen, von der biblischen Weihnachtsgeschichte über Bräuche bis zu Kuriosem. Die Teams sind abwechselnd am Zug; bei falscher Antwort wird die Frage weitergereicht, mit 60-Sekunden-Timer, vollen oder halben Punkten und wahlweise Minuspunkten. Dunkelgrünes Spielbrett mit roten Feldern und goldenen Zahlen, wie eine Quizshow im Klassenzimmer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3a2b;--deep:#082619;--ink:#f6f1e7;--mut:#b9cdbf;--red:#b8142f;--red2:#8e0f24;--gold:#f4c95d;--ok:#3fbf7f;--bad:#e35454}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background-image:radial-gradient(circle at 12% 30%,#ffffff22 2px,transparent 3px),radial-gradient(circle at 38% 70%,#ffffff1a 2px,transparent 3px),radial-gradient(circle at 63% 25%,#ffffff22 1.5px,transparent 3px),radial-gradient(circle at 88% 60%,#ffffff1a 2px,transparent 3px)}
+h1{margin:0;font-size:clamp(26px,5vw,44px);line-height:1.05;font-weight:700;color:var(--gold)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:#ffffff14;font-size:15px}
+.tools button:hover{background:#ffffff26}
+</style>
+<header>
+  <h1>Weihnachts-Jeopardy</h1>
+  <div class="tools">
+    <button id="undo" type="button">↶ Rückgängig</button>
+    <button id="newgame" type="button">Neues Spiel</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px}
+#board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.cat{background:var(--deep);border-radius:12px;padding:10px 6px;text-align:center;font-weight:600;font-size:clamp(13px,1.8vw,18px);line-height:1.15;display:flex;align-items:center;justify-content:center;min-height:68px;hyphens:auto;overflow-wrap:anywhere}
+.tile{background:var(--red);color:var(--gold);font-weight:700;font-size:clamp(18px,3.6vw,40px);min-height:clamp(56px,10vw,96px);border-radius:12px;box-shadow:inset 0 -5px 0 var(--red2);transition:transform .12s}
+.tile:hover{transform:translateY(-2px)}
+.tile.used{background:#ffffff0d;color:#ffffff40;box-shadow:none}
+</style>
+<main>
+  <div id="board" aria-label="Spielbrett"></div>
+
+<style>
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.team{background:var(--deep);border-radius:14px;padding:12px;border-top:6px solid var(--c);display:grid;gap:6px}
+.team .nm{font-weight:600;font-size:18px;overflow-wrap:anywhere}
+.team .sc{font-size:clamp(30px,5vw,46px);font-weight:700;line-height:1;color:var(--gold)}
+.team .adj{display:flex;gap:6px}
+.team .adj button{flex:1;background:#ffffff14;padding:6px;font-size:15px}
+.team.lead .nm::after{content:" ★";color:var(--gold)}
+.note{color:var(--mut);font-size:14px;margin:14px 0 0}
+</style>
+  <div id="teams"></div>
+  <p class="note">Das Team „am Zug“ wählt ein Feld und antwortet zuerst. Bei falscher Antwort geht die Frage reihum weiter, der Timer startet neu. Nach „Fertig“ ist das nächste Team dran. Teamnamen antippen, um den Zug von Hand zu ändern. Tasten: Leertaste = Timer, A = Antwort, Esc = schließen.</p>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#041a10e6;display:none;align-items:center;justify-content:center;padding:14px;z-index:10;overflow-y:auto}
+.ov.on{display:flex}
+.card{background:var(--bg);border:2px solid #ffffff22;border-radius:20px;width:min(900px,100%);padding:clamp(16px,3vw,30px);display:grid;gap:16px;margin:auto}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-weight:500}
+.meta b{color:var(--gold);font-size:20px}
+.q{font-size:clamp(22px,3.6vw,38px);line-height:1.2;font-weight:600;margin:0}
+.ans{background:var(--deep);border-left:6px solid var(--gold);border-radius:12px;padding:12px 16px;font-size:clamp(18px,2.6vw,26px);display:none}
+.ans.on{display:block}
+.ans small{display:block;color:var(--mut);font-size:15px;margin-top:4px}
+.trow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ring{width:96px;height:96px;position:relative;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:700}
+.ring.low span{color:var(--bad);animation:pulse 1s infinite}
+.ring.end span{color:var(--bad)}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.tbtn{display:flex;gap:8px;flex-wrap:wrap}
+.pri{background:var(--gold);color:#2a1a00;font-weight:600}
+.sec{background:#ffffff18}
+.award{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.aw{background:var(--deep);border-radius:12px;padding:10px;border-top:5px solid var(--c)}
+.aw .nm{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px}
+.aw .nm i{font-style:normal;color:var(--gold)}
+.aw .b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.aw .b button{padding:6px 4px;font-weight:600;font-size:15px}
+.plus{background:var(--ok);color:#03200f}
+.half{background:#8fd9b0;color:#03200f}
+.minus{background:var(--bad);color:#2a0505}
+.foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.who{font-size:clamp(20px,3vw,28px);font-weight:600;padding:10px 16px;border-radius:12px;background:var(--deep);border-left:8px solid var(--c)}
+.who small{display:block;color:var(--mut);font-size:15px;font-weight:400}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.flow button{font-weight:600;font-size:18px;min-height:56px}
+.flow button:disabled,.flow button:disabled:hover{opacity:.35;cursor:default}
+.man summary{cursor:pointer;color:var(--mut);padding:6px 0;min-height:44px;display:flex;align-items:center}
+.man .award{margin-top:6px}
+.team .nm{background:none;padding:0;min-height:0;text-align:left;border-radius:6px}
+.team.turn{outline:3px solid var(--c);outline-offset:-1px}
+.team.turn .nm::before{content:"am Zug · ";color:var(--c)}
+.opt{display:flex;gap:10px;align-items:center;cursor:pointer}
+.opt input{width:22px;height:22px;accent-color:#f4c95d}
+.flash{animation:fl .5s}
+@keyframes fl{0%{transform:scale(1.25)}}
+</style>
+<div class="ov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qtext">
+  <div class="card">
+    <div class="meta"><span id="qcat"></span><b id="qpts"></b></div>
+    <p class="q" id="qtext"></p>
+    <div class="trow">
+      <div class="ring" id="ring">
+        <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="#ffffff1f" stroke-width="8"/><circle id="arc" cx="48" cy="48" r="42" fill="none" stroke="#f4c95d" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="0"/></svg>
+        <span id="tnum">60</span>
+      </div>
+      <div class="tbtn">
+        <button class="pri" id="tstart" type="button">▶ Timer starten</button>
+        <button class="sec" id="treset" type="button">↺ 60 s</button>
+        <button class="sec" id="showans" type="button">Antwort zeigen</button>
+      </div>
+    </div>
+    <div class="ans" id="ans"></div>
+    <div class="who" id="who"></div>
+    <div class="flow">
+      <button class="plus" id="right" type="button"></button>
+      <button class="half" id="halfb" type="button"></button>
+      <button class="minus" id="wrong" type="button"></button>
+    </div>
+    <details class="man"><summary>Punkte von Hand vergeben</summary><div class="award" id="award"></div></details>
+    <div class="foot">
+      <button class="sec" id="qback" type="button">Zurück (Feld offen lassen)</button>
+      <button class="pri" id="qdone" type="button">Fertig ✓</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.set{width:min(560px,100%)}
+.set h2{margin:0;font-size:30px;color:var(--gold);line-height:1.1}
+.cnt{display:flex;gap:8px}
+.cnt button{flex:1;background:#ffffff18;font-size:20px;font-weight:600}
+.cnt button.on{background:var(--gold);color:#2a1a00}
+.names{display:grid;gap:8px}
+.names label{display:flex;gap:10px;align-items:center}
+.names i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}
+.names input{flex:1;background:var(--deep);color:var(--ink);border:2px solid #ffffff22;border-radius:10px;padding:10px 12px}
+</style>
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <div class="card set">
+    <h2 id="sh">Neues Spiel</h2>
+    <div>Wie viele Teams spielen?</div>
+    <div class="cnt" id="cnt"></div>
+    <div class="names" id="names"></div>
+    <label class="opt"><input type="checkbox" id="minus"> Minuspunkte bei falscher Antwort (halber Feldwert)</label>
+    <div class="foot">
+      <button class="sec" id="scancel" type="button">Abbrechen</button>
+      <button class="pri" id="sgo" type="button">Los geht's!</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.win{text-align:center}
+.win h2{margin:0;font-size:clamp(30px,5vw,48px);color:var(--gold);line-height:1.05}
+.rank{display:grid;gap:8px;text-align:left}
+.rank div{background:var(--deep);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;border-left:6px solid var(--c);font-size:20px;font-weight:600}
+</style>
+<div class="ov" id="wov" role="dialog" aria-modal="true" aria-labelledby="wh">
+  <div class="card win">
+    <h2 id="wh">Frohe Weihnachten!</h2>
+    <div class="rank" id="rank"></div>
+    <div class="foot"><button class="pri" id="wclose" type="button">Schließen</button></div>
+  </div>
+</div>
+
+<script>
+{
+const CATS=[
+ {n:"Die Weihnachts­geschichte",q:[
+  ["In welcher Stadt wurde Jesus geboren?","Bethlehem","Lukas 2,4–7; Matthäus 2,1"],
+  ["Welcher römische Kaiser befahl die Volkszählung, wegen der Maria und Josef reisen mussten?","Kaiser Augustus","Lukas 2,1"],
+  ["Wem verkündeten die Engel in der Nacht auf dem Feld die Geburt Jesu?","Den Hirten","Lukas 2,8–14"],
+  ["Welche drei Gaben brachten die Weisen aus dem Morgenland?","Gold, Weihrauch und Myrrhe","Matthäus 2,11"],
+  ["In welches Land floh die Familie vor König Herodes?","Nach Ägypten","Matthäus 2,13–15"]]},
+ {n:"Rund um die Bibel",q:[
+  ["Wie heißt der Engel, der Maria die Geburt Jesu ankündigte?","Gabriel","Lukas 1,26–31"],
+  ["Welchen Beruf hatte Josef?","Zimmermann (Bauhandwerker)","Matthäus 13,55"],
+  ["In welchen zwei Evangelien wird von der Geburt Jesu erzählt?","Matthäus und Lukas","Markus und Johannes erzählen keine Geburtsgeschichte."],
+  ["Wie heißt Marias Verwandte, die Mutter von Johannes dem Täufer?","Elisabeth","Lukas 1,36–42"],
+  ["Wie heißt der alte Mann, der das Jesuskind im Tempel in die Arme nahm und als Retter erkannte?","Simeon","Lukas 2,25–32"]]},
+ {n:"Advent & Bräuche",q:[
+  ["Wie viele Kerzen hat ein klassischer Adventskranz?","Vier – eine für jeden Adventssonntag",""],
+  ["An welchem Tag ist Nikolaustag?","Am 6. Dezember",""],
+  ["Wer erfand 1839 in Hamburg den Adventskranz?","Johann Hinrich Wichern","Sein Kranz war ein Wagenrad mit einer Kerze für jeden Tag bis Weihnachten."],
+  ["An welchem Tag schneidet man Barbarazweige, damit sie zu Weihnachten blühen?","Am 4. Dezember (Barbaratag)",""],
+  ["Was bedeutet das lateinische Wort „adventus“?","Ankunft","Gemeint ist die Ankunft Jesu."]]},
+ {n:"Weihnachten weltweit",q:[
+  ["Wie heißt der Weihnachtsmann in England traditionell?","Father Christmas",""],
+  ["In welchem Land bringt die Hexe Befana am 6. Januar den Kindern Geschenke?","Italien",""],
+  ["In welchem Land essen viele Familien an Weihnachten traditionell Brathähnchen von KFC?","Japan","Ausgelöst durch eine Werbekampagne in den 1970ern."],
+  ["In Katalonien „füttern“ Kinder einen Holzklotz und schlagen ihn dann mit Stöcken, damit er Süßigkeiten „herausdrückt“. Wie heißt er?","Caga Tió","Ein Holzklotz mit Gesicht und Decke"],
+  ["Welches Land schenkt London jedes Jahr den großen Weihnachtsbaum auf dem Trafalgar Square?","Norwegen","Als Dank für die Hilfe im Zweiten Weltkrieg, seit 1947"]]},
+ {n:"Lieder & Leckereien",q:[
+  ["Welches Weihnachtsgebäck mit Puderzuckerhülle soll an das gewickelte Christkind erinnern?","Der Stollen (Christstollen)",""],
+  ["In welchem Land wurde „Stille Nacht, heilige Nacht“ 1818 zum ersten Mal gesungen?","Österreich","In Oberndorf bei Salzburg"],
+  ["Welche Stadt ist berühmt für ihre Lebkuchen?","Nürnberg",""],
+  ["Welchen Weihnachtsmarkt gibt es seit 1434 und gilt als einer der ältesten Deutschlands?","Der Dresdner Striezelmarkt",""],
+  ["Das Lied „O Tannenbaum“ hatte eine ältere Fassung. Worum ging es darin?","Um eine untreue Geliebte – es war ein trauriges Liebeslied","Erst die Fassung von 1824 wurde zum Weihnachtslied."]]},
+ {n:"Lustiges & Kurioses",q:[
+  ["Wie heißt das Rentier mit der roten Nase?","Rudolph",""],
+  ["Wie viele Rentiere ziehen den Schlitten des Weihnachtsmanns – ohne Rudolph?","Acht",""],
+  ["Durch die Werbung welcher Getränkefirma wurde der rot-weiße Weihnachtsmann ab 1931 weltberühmt?","Coca-Cola","Rot trug er schon vorher – die Werbung machte das Bild aber weltbekannt."],
+  ["In welchem Ort in Brandenburg beantwortet eine Weihnachtspostfiliale jedes Jahr Kinderbriefe – der Name passt perfekt?","Himmelpfort",""],
+  ["Männliche Rentiere werfen ihr Geweih schon im Spätherbst ab. Was heißt das für die Rentiere mit Geweih vor dem Schlitten?","Es sind wahrscheinlich Weibchen","Weibliche Rentiere behalten ihr Geweih bis ins Frühjahr."]]}
+];
+const PTS=[100,200,300,400,500];
+const COL=["#e5484d","#3e9df5","#f4c95d","#b07cf7"];
+const KEY="xmas-jeopardy-v1";
+let S=null,hist=[],cur=null,tLeft=60,tInt=null,actx=null,pick=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(Math.round(n*10)/10).toLocaleString("de-DE");
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,hist:hist.slice(-50)}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S&&d.S.teams){S=d.S;hist=d.hist||[];return true}}catch(e){}return false}
+
+function renderBoard(){
+  let h="";
+  CATS.forEach(c=>h+=`<div class="cat">${c.n}</div>`);
+  PTS.forEach((p,r)=>CATS.forEach((c,ci)=>{
+    const k=ci+"-"+r,u=S.used[k];
+    h+=`<button class="tile${u?" used":""}" data-k="${k}" type="button" aria-label="${esc(c.n.replace(/­/g,""))} für ${p}${u?" (gespielt)":""}">${p}</button>`;
+  }));
+  $("board").innerHTML=h;
+}
+function renderTeams(){
+  const max=Math.max(...S.teams.map(t=>t.s));
+  $("teams").innerHTML=S.teams.map((t,i)=>`<div class="team${max>0&&t.s===max?" lead":""}${i===S.turn?" turn":""}" style="--c:${COL[i]}">
+    <button class="nm" type="button" data-turn="${i}">${esc(t.n)}</button><div class="sc" id="sc${i}">${fmt(t.s)}</div>
+    <div class="adj"><button type="button" data-t="${i}" data-d="-50">− 50</button><button type="button" data-t="${i}" data-d="50">+ 50</button></div></div>`).join("");
+  if(cur){renderAward();renderFlow()}
+}
+function nextTeam(a){
+  const n=S.teams.length;
+  for(let k=1;k<n;k++){const j=(a+k)%n;if(!cur.tried.includes(j))return j}
+  return -1;
+}
+function renderFlow(){
+  const p=PTS[cur.r],t=S.teams[cur.a],w=$("who");
+  w.style.setProperty("--c",COL[cur.a]);
+  if(cur.solved){w.innerHTML=`Frage erledigt<small>Antwort ansehen, dann „Fertig“.</small>`}
+  else{w.innerHTML=`Antwortet: ${esc(t.n)}<small>${cur.tried.length?"Weitergereicht – ":""}${S.minus?"falsch kostet "+p/2+" Punkte":"keine Minuspunkte"}</small>`}
+  $("right").textContent=`✓ Richtig  +${p}`;
+  $("halfb").textContent=`½ Halb richtig  +${p/2}`;
+  const nx=nextTeam(cur.a);
+  $("wrong").textContent=(S.minus?`✗ Falsch −${p/2}`:"✗ Falsch")+(nx<0?" – Auflösung":" → "+S.teams[nx].n);
+  ["right","halfb","wrong"].forEach(id=>$(id).disabled=!!cur.solved);
+}
+function solve(){
+  cur.solved=true;stopT();
+  $("ans").classList.add("on");$("showans").textContent="Antwort verbergen";
+  renderFlow();
+}
+function renderAward(){
+  const p=PTS[cur.r];
+  $("award").innerHTML=S.teams.map((t,i)=>`<div class="aw" style="--c:${COL[i]}"><div class="nm"><span>${esc(t.n)}</span><i>${fmt(t.s)}</i></div>
+   <div class="b"><button class="plus" type="button" data-t="${i}" data-d="${p}">+${p}</button><button class="half" type="button" data-t="${i}" data-d="${p/2}">+${p/2}</button><button class="minus" type="button" data-t="${i}" data-d="${-p/2}">−${p/2}</button></div></div>`).join("");
+}
+function add(i,d){
+  S.teams[i].s+=d;hist.push({t:i,d});save();renderTeams();
+  const el=$("sc"+i);if(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}
+}
+
+function openQ(k){
+  const [ci,r]=k.split("-").map(Number);cur={k,ci,r,a:S.turn,tried:[],solved:S.used[k]===1};
+  const q=CATS[ci].q[r];
+  $("qcat").textContent=CATS[ci].n.replace(/­/g,"");
+  $("qpts").textContent=PTS[r]+" Punkte";
+  $("qtext").textContent=q[0];
+  $("ans").innerHTML=esc(q[1])+(q[2]?`<small>${esc(q[2])}</small>`:"");
+  $("ans").classList.remove("on");$("showans").textContent="Antwort zeigen";
+  resetT();renderAward();renderFlow();
+  $("qov").classList.add("on");$("tstart").focus();
+}
+function closeQ(done){
+  stopT();
+  const fresh=done&&cur&&!S.used[cur.k];
+  if(done&&cur){S.used[cur.k]=1;if(fresh)S.turn=(S.turn+1)%S.teams.length;save();renderBoard()}
+  cur=null;$("qov").classList.remove("on");renderTeams();
+  if(done&&Object.keys(S.used).length===30)showWin();
+}
+
+function drawT(){
+  $("tnum").textContent=tLeft;
+  $("arc").setAttribute("stroke-dashoffset",(263.9*(1-tLeft/60)).toFixed(1));
+  $("arc").setAttribute("stroke",tLeft<=10?"#e35454":"#f4c95d");
+  $("ring").classList.toggle("low",tLeft<=10&&tLeft>0&&!!tInt);
+  $("ring").classList.toggle("end",tLeft===0);
+}
+function beep(f,dur,when){
+  if(!actx)return;
+  try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type="triangle";
+  o.connect(g);g.connect(actx.destination);const t=actx.currentTime+(when||0);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.start(t);o.stop(t+dur+.05)}catch(e){}
+}
+function tick(){
+  tLeft--;
+  if(tLeft<=5&&tLeft>0)beep(880,.12);
+  if(tLeft<=0){tLeft=0;stopT();beep(523,.25);beep(659,.25,.25);beep(784,.5,.5)}
+  drawT();
+}
+function startT(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+  if(tInt){stopT();return}
+  if(tLeft===0)tLeft=60;
+  tInt=setInterval(tick,1000);$("tstart").textContent="❚❚ Pause";drawT();
+}
+function stopT(){clearInterval(tInt);tInt=null;$("tstart").textContent=tLeft<60&&tLeft>0?"▶ Weiter":"▶ Timer starten";drawT()}
+function resetT(){clearInterval(tInt);tInt=null;tLeft=60;$("tstart").textContent="▶ Timer starten";drawT()}
+
+function openSetup(first){
+  pick=S?S.teams.length:2;
+  $("scancel").style.display=first?"none":"";
+  renderSetup();$("sov").classList.add("on");
+}
+function renderSetup(){
+  const old=[...$("names").querySelectorAll("input")].map(x=>x.value);
+  $("cnt").innerHTML=[2,3,4].map(n=>`<button type="button" data-n="${n}" class="${n===pick?"on":""}">${n}</button>`).join("");
+  let h="";
+  for(let i=0;i<pick;i++){
+    const v=old[i]??(S&&S.teams[i]?S.teams[i].n:"Team "+(i+1));
+    h+=`<label style="--c:${COL[i]}"><i></i><input id="tn${i}" maxlength="24" value="${esc(v)}" aria-label="Name Team ${i+1}"></label>`;
+  }
+  $("names").innerHTML=h;
+  $("minus").checked=!!(S&&S.minus);
+}
+function startGame(){
+  const teams=[];for(let i=0;i<pick;i++){teams.push({n:$("tn"+i).value.trim()||"Team "+(i+1),s:0})}
+  S={teams,used:{},turn:0,minus:$("minus").checked};hist=[];save();renderBoard();renderTeams();$("sov").classList.remove("on");
+}
+function showWin(){
+  const r=S.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.s-a.s);
+  $("rank").innerHTML=r.map((t,k)=>`<div style="--c:${COL[t.i]}"><span>${k+1}. ${esc(t.n)}</span><span>${fmt(t.s)}</span></div>`).join("");
+  $("wov").classList.add("on");
+}
+
+$("board").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b)openQ(b.dataset.k)});
+$("teams").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-t]");if(b)return add(+b.dataset.t,+b.dataset.d);
+  const t=e.target.closest("button[data-turn]");if(t){S.turn=+t.dataset.turn;save();renderTeams()}
+});
+$("right").onclick=()=>{if(cur.solved)return;add(cur.a,PTS[cur.r]);solve()};
+$("halfb").onclick=()=>{if(cur.solved)return;add(cur.a,PTS[cur.r]/2);solve()};
+$("wrong").onclick=()=>{
+  if(cur.solved)return;
+  if(S.minus)add(cur.a,-PTS[cur.r]/2);
+  cur.tried.push(cur.a);
+  const nx=nextTeam(cur.a);
+  if(nx<0)return solve();
+  cur.a=nx;resetT();renderFlow();
+};
+$("award").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)add(+b.dataset.t,+b.dataset.d)});
+$("tstart").onclick=startT;
+$("treset").onclick=resetT;
+$("showans").onclick=()=>{const on=$("ans").classList.toggle("on");$("showans").textContent=on?"Antwort verbergen":"Antwort zeigen"};
+$("qdone").onclick=()=>closeQ(true);
+$("qback").onclick=()=>closeQ(false);
+$("undo").onclick=()=>{const h=hist.pop();if(!h)return;S.teams[h.t].s-=h.d;save();renderTeams()};
+$("newgame").onclick=()=>openSetup(false);
+$("cnt").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(b){pick=+b.dataset.n;renderSetup()}});
+$("sgo").onclick=startGame;
+$("scancel").onclick=()=>$("sov").classList.remove("on");
+$("wclose").onclick=()=>$("wov").classList.remove("on");
+document.addEventListener("keydown",e=>{
+  if(!$("qov").classList.contains("on")||e.target.tagName==="INPUT")return;
+  if(e.key===" "){e.preventDefault();startT()}
+  else if(e.key==="a"||e.key==="A")$("showans").click();
+  else if(e.key==="Escape")closeQ(false);
+});
+
+if(load()){S.turn=S.turn||0;renderBoard();renderTeams()}
+else{S={teams:[{n:"Team 1",s:0},{n:"Team 2",s:0}],used:{},turn:0,minus:false};renderBoard();renderTeams();openSetup(true)}
+}
+</script>
+</body>
+</html>
